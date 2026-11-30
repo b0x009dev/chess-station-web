@@ -51,7 +51,6 @@ export function createEditor(screen, { onSave, onDelete }) {
   let selected;
   let flipped;
   let busy = false;
-  let lastWheel = 0;
 
   function snapshot() {
     return JSON.stringify([record.history.map((move) => move.san), record.fields]);
@@ -298,15 +297,11 @@ export function createEditor(screen, { onSave, onDelete }) {
   });
 
   board.addEventListener('wheel', (event) => {
-    if (event.ctrlKey) {
+    if (event.ctrlKey || !event.deltaY) {
       return;
     }
     event.preventDefault();
-    const now = performance.now();
-    if (event.deltaY && now - lastWheel > 120) {
-      lastWheel = now;
-      goTo(ply + Math.sign(event.deltaY));
-    }
+    goTo(ply + Math.sign(event.deltaY));
   }, { passive: false });
 
   flip.addEventListener('click', () => {
