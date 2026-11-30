@@ -445,11 +445,6 @@ a {
   color: #ffb6aa;
 }
 
-.back-link {
-  padding-inline: 0;
-  font-size: 0.875rem;
-}
-
 .editor-layout:has(.board-frame[hidden]) {
   display: block;
   max-inline-size: 32rem;
