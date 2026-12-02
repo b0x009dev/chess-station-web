@@ -44,6 +44,7 @@ function showMessage(title, message = '', canRetry = false) {
 
 async function showRoute(draft) {
   const current = ++revision;
+  editor.close();
   importMessage.hidden = true;
   if (currentHash === '' || currentHash === '#/') {
     display(catalogScreen);

@@ -1,0 +1,14 @@
+Stockfish 19 Lite, single-threaded WebAssembly build
+Stockfish.js 19.0.1 by Nathan Rugg
+Copyright (C) the Stockfish developers and contributors
+
+The files stockfish-19-lite-single.js and stockfish-19-lite-single.wasm
+are distributed as published in the release linked below.
+https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.1
+
+Corresponding source and build instructions
+https://github.com/nmrugg/stockfish.js/tree/v19.0.1
+https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.1.tar.gz
+
+GNU General Public License, version 3
+../licenses/GPL-3.0.txt

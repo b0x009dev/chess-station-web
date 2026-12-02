@@ -1,0 +1,15 @@
+Move and capture sounds
+
+move.wav
+simone_ds - chess pieces.wav
+https://freesound.org/people/simone_ds/sounds/366065/
+Excerpt 14.468-14.580 s of the public preview.
+
+capture.wav
+IENBA - Chess Pieces Drop
+https://freesound.org/people/IENBA/sounds/755250/
+Excerpt 14.598-14.730 s of the public preview.
+
+The excerpts were converted to mono, with short edge fades and matched peak levels.
+Both recordings are distributed under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/

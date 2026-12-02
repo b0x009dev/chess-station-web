@@ -55,11 +55,79 @@
         <div id="editor-layout" class="editor-layout">
           <div class="board-frame">
             <div class="board-coordinates board-ranks" aria-hidden="true"></div>
-            <div id="board" class="board" role="group" aria-label="Шахматная доска. Белые снизу"></div>
+            <div class="board-surface">
+              <div id="board" class="board" role="group" aria-label="Шахматная доска. Белые снизу"></div>
+              <svg class="analysis-arrows" viewBox="0 0 8 8" aria-hidden="true">
+                <path id="best-arrow"></path>
+                <path id="threat-arrow"></path>
+              </svg>
+            </div>
+            <div id="eval-gauge" class="eval-gauge" aria-hidden="true" hidden>
+              <div class="eval-fill"></div>
+              <div class="eval-ticks"></div>
+            </div>
             <div class="board-coordinates board-files" aria-hidden="true"></div>
           </div>
 
           <section class="panel moves-panel" aria-labelledby="moves-title">
+            <section id="analysis" class="analysis-panel" aria-label="Анализ позиции">
+              <div class="analysis-header">
+                <label class="analysis-toggle">
+                  <input id="engine-toggle" type="checkbox" aria-controls="analysis-body" checked>
+                  <span>Анализ</span>
+                </label>
+                <button id="engine-settings-button" class="analysis-icon" type="button" aria-label="Настройки движка" title="Настройки движка" aria-expanded="false" aria-controls="engine-settings">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 3v6m6 0v6m-8 0v6"/></svg>
+                </button>
+              </div>
+
+              <div id="analysis-body" hidden>
+                <div class="analysis-summary">
+                  <span id="engine-score" class="analysis-score" aria-label="Оценка позиции">–</span>
+                  <div class="analysis-info">
+                    <span id="engine-status"></span>
+                    <span id="engine-depth" hidden></span>
+                  </div>
+                  <button id="engine-threat" class="analysis-icon" type="button" aria-label="Показать ответную угрозу" title="Показать ответную угрозу" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="1"/></svg>
+                  </button>
+                  <button id="engine-deeper" class="analysis-icon" type="button" aria-label="Анализировать глубже" title="Анализировать глубже">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="engine-search-icon" d="M12 6v12M6 12h12"/></svg>
+                  </button>
+                </div>
+                <div id="analysis-variants" class="analysis-variants is-expanded">
+                  <ol id="engine-lines" class="analysis-lines"></ol>
+                  <button id="engine-expand" class="analysis-icon" type="button" aria-label="Свернуть варианты" title="Свернуть варианты" aria-expanded="true" aria-controls="engine-lines">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div id="engine-settings" class="analysis-settings" hidden>
+                <label for="engine-time">Время поиска</label>
+                <select id="engine-time">
+                  <option value="1000">1 с</option>
+                  <option value="3000" selected>3 с</option>
+                  <option value="8000">8 с</option>
+                  <option value="15000">15 с</option>
+                </select>
+                <label for="engine-variations">Вариантов</label>
+                <select id="engine-variations">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select>
+                <label for="engine-memory">Память</label>
+                <select id="engine-memory">
+                  <option value="16">16 МБ</option>
+                  <option value="32">32 МБ</option>
+                  <option value="64">64 МБ</option>
+                </select>
+                <p class="analysis-engine-name">Stockfish 19 Lite</p>
+              </div>
+            </section>
             <div class="panel-heading moves-heading">
               <h2 id="moves-title">Ходы</h2>
               <p id="turn" class="turn"></p>

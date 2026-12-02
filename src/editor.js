@@ -1,7 +1,22 @@
 import { Chess } from 'chess.js';
+import { createAnalysis } from './analysis.js';
 import { deleteGame, saveGame } from './api.js';
 import { bindBoard, createPiece, renderBoard } from './board.js';
 import { editableTags, gameFields, readPgn, writePgn } from './pgn.js';
+
+const sounds = { move: [], capture: [] };
+
+function playSound(move) {
+  const name = move.captured ? 'capture' : 'move';
+  const pool = sounds[name];
+  let sound = pool.find((audio) => audio.paused || audio.ended);
+  if (!sound) {
+    sound = new Audio(import.meta.env.BASE_URL + 'sounds/' + name + '.wav');
+    pool.push(sound);
+  }
+  sound.currentTime = 0;
+  sound.play().catch(() => {});
+}
 
 function ending(chess) {
   if (chess.isCheckmate()) {
@@ -22,6 +37,7 @@ export function createEditor(screen, { onSave, onDelete }) {
   const frame = screen.querySelector('.board-frame');
   const board = frame.querySelector('#board');
   const movesPanel = screen.querySelector('.moves-panel');
+  const analysis = createAnalysis(screen);
   const moves = screen.querySelector('#moves');
   const emptyMoves = screen.querySelector('#moves-empty');
   const steps = Array.from(screen.querySelectorAll('[data-step]'));
@@ -154,14 +170,28 @@ export function createEditor(screen, { onSave, onDelete }) {
     moves.hidden = rows.length === 0;
   }
 
-  function goTo(target) {
+  function goTo(target, sound = true) {
     if (busy || record.issue) {
       return;
     }
+    const previous = ply;
     ply = Math.max(0, Math.min(record.history.length, target));
-    chess = new Chess(record.history[ply - 1]?.after);
+    const lastMove = record.history[ply - 1];
+    chess = new Chess(lastMove?.after);
     selected = null;
     drawPosition();
+    if (ply !== previous || !sound) {
+      analysis.setPosition({
+        fen: chess.fen(),
+        turn: chess.turn(),
+        checked: chess.isCheck(),
+        result: ending(chess),
+        moves: record.history.slice(0, ply).map((move) => move.from + move.to + (move.promotion ?? '')).join(' '),
+      });
+    }
+    if (sound && Math.abs(ply - previous) === 1) {
+      playSound(record.history[Math.max(ply, previous) - 1]);
+    }
   }
 
   function open({ game, draft } = {}) {
@@ -201,7 +231,7 @@ export function createEditor(screen, { onSave, onDelete }) {
     updateActions();
     renderHistory();
     moves.scrollTop = 0;
-    goTo(0);
+    goTo(0, false);
   }
 
   function choosePromotion(color, choices) {
@@ -308,6 +338,7 @@ export function createEditor(screen, { onSave, onDelete }) {
   flip.addEventListener('click', () => {
     flipped = !flipped;
     drawPosition();
+    analysis.setFlipped(flipped);
   });
 
   form.addEventListener('input', ({ target }) => {
@@ -405,5 +436,5 @@ export function createEditor(screen, { onSave, onDelete }) {
     }
   });
 
-  return { open, isDirty, isBusy: () => busy || promotion.open || pgnDialog.open };
+  return { open, close: analysis.close, isDirty, isBusy: () => busy || promotion.open || pgnDialog.open };
 }
