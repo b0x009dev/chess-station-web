@@ -1,0 +1,22 @@
+ChessStation Navigation (move-navigation.woff2)
+
+Four glyphs from Font Awesome 4.7.0 by Dave Gandy. The font was subsetted
+and renamed for ChessStation.
+
+SIL Open Font License 1.1 and copyright notice: ../licenses/move-navigation-OFL.txt
+Source: https://github.com/FortAwesome/Font-Awesome/tree/v4.7.0/fonts
+
+Lichess chess notation font (lichess-chess.woff2)
+
+Distributed unchanged from Lichess, which credits the pgn4web authors
+and licenses the font under the GNU GPL version 2 or later.
+This copy is distributed under version 3 of the GNU GPL.
+
+The font source retains the following notice for Noto Sans:
+Copyright 2012 Google Inc. All Rights Reserved.
+
+Corresponding source: lichess-chess.sfd (in this directory)
+GNU GPL version 3: ../licenses/GPL-3.0.txt
+Apache License 2.0 (Noto Sans): ../licenses/Apache-2.0.txt
+Upstream: https://github.com/lichess-org/lila/tree/8c080cc1b9a4192a4d44bdc26e7a09e019a9a168/public/font
+Upstream notices: https://github.com/lichess-org/lila/blob/8c080cc1b9a4192a4d44bdc26e7a09e019a9a168/COPYING.md

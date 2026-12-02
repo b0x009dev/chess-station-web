@@ -275,7 +275,7 @@ export function createEditor(screen, { onSave, onDelete }) {
   });
 
   movesPanel.addEventListener('click', (event) => {
-    const { ply: target, step } = event.target.dataset;
+    const { ply: target, step } = event.target.closest('button')?.dataset ?? {};
     if (target) {
       goTo(Number(target));
     }

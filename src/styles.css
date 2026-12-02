@@ -1,3 +1,16 @@
+@font-face {
+  font-family: "ChessStation Navigation";
+  src: url("/fonts/move-navigation.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Noto Chess";
+  src: url("/fonts/lichess-chess.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0042, U+004B, U+004E, U+0051-0052;
+}
+
 :root {
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -115,7 +128,7 @@ a {
   block-size: 1.25rem;
   border: 1px solid #a18765;
   border-radius: 0.25rem;
-  background: conic-gradient(var(--accent) 25%, #514334 0 50%, var(--accent) 0 75%, #514334 0);
+  background: conic-gradient(from 90deg, var(--accent) 25%, #514334 0 50%, var(--accent) 0 75%, #514334 0);
 }
 
 .nav-link,
@@ -345,16 +358,38 @@ a {
 
 .history-controls {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.25rem;
-  padding: 0.35rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-block-end: 1px solid var(--line);
+  background: #302c25;
 }
 
 .history-controls button {
-  min-block-size: 2.25rem;
-  border-color: transparent;
-  font-size: 1.15rem;
+  display: grid;
+  min-block-size: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: #f1ebe0;
+  font: 1.25rem/1 "ChessStation Navigation";
+}
+
+.history-controls button + button {
+  border-inline-start: 1px solid var(--line);
+}
+
+.history-controls button:hover:not(:disabled) {
+  background: #44392a;
+  color: var(--accent);
+}
+
+.history-controls button:focus-visible {
+  outline-offset: -3px;
+}
+
+.history-controls button:disabled {
+  color: var(--muted);
 }
 
 .moves {
@@ -388,6 +423,7 @@ a {
   min-block-size: 2.1rem;
   border-color: transparent;
   background: transparent;
+  font-family: "Noto Chess", system-ui, -apple-system, "Segoe UI", sans-serif;
   text-align: start;
 }
 

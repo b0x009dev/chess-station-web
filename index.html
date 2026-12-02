@@ -64,11 +64,11 @@
               <h2 id="moves-title">Ходы</h2>
               <p id="turn" class="turn"></p>
             </div>
-            <div class="history-controls" aria-label="Навигация по ходам">
-              <button type="button" data-step="start" title="Начало" aria-label="Начало партии">|‹</button>
-              <button type="button" data-step="previous" title="Предыдущий ход" aria-label="Предыдущий ход">‹</button>
-              <button type="button" data-step="next" title="Следующий ход" aria-label="Следующий ход">›</button>
-              <button type="button" data-step="end" title="Конец" aria-label="Конец партии">›|</button>
+            <div class="history-controls" role="group" aria-label="Навигация по ходам">
+              <button type="button" data-step="start" title="В начало партии" aria-label="В начало партии"><span aria-hidden="true">&#xf049;</span></button>
+              <button type="button" data-step="previous" title="Предыдущий ход" aria-label="Предыдущий ход"><span aria-hidden="true">&#xf048;</span></button>
+              <button type="button" data-step="next" title="Следующий ход" aria-label="Следующий ход"><span aria-hidden="true">&#xf051;</span></button>
+              <button type="button" data-step="end" title="В конец партии" aria-label="В конец партии"><span aria-hidden="true">&#xf050;</span></button>
             </div>
             <p id="moves-empty" class="moves-empty">Ходов пока нет</p>
             <ol id="moves" class="moves" hidden></ol>
