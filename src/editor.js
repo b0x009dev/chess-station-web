@@ -200,7 +200,8 @@ export function createEditor(screen, { onSave, onDelete }) {
     showMessage('');
     updateActions();
     renderHistory();
-    goTo(record.history.length);
+    moves.scrollTop = 0;
+    goTo(0);
   }
 
   function choosePromotion(color, choices) {
