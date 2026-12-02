@@ -12,6 +12,7 @@ const routeMessage = document.querySelector('#route-message');
 const retry = document.querySelector('#retry-game');
 const pgnFile = document.querySelector('#pgn-file');
 const importMessage = document.querySelector('#import-message');
+const soundToggle = document.querySelector('#sound-toggle');
 const catalog = createCatalog(catalogScreen);
 const editor = createEditor(editorScreen, {
   onSave(id) {
@@ -154,6 +155,12 @@ pgnFile.addEventListener('change', async () => {
       importMessage.hidden = false;
     }
   }
+});
+
+soundToggle.addEventListener('click', () => {
+  const enabled = editor.toggleSound();
+  soundToggle.setAttribute('aria-pressed', String(enabled));
+  soundToggle.title = enabled ? 'Выключить звук ходов' : 'Включить звук ходов';
 });
 
 retry.addEventListener('click', () => showRoute());

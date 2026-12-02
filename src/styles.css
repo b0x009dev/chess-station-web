@@ -113,8 +113,46 @@ body:has(#editor:not([hidden])) .shell {
   gap: 0.75rem;
 }
 
-.header-inner nav {
+.header-actions {
   display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sound-toggle {
+  display: grid;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  border-color: transparent;
+  border-radius: 0.5rem;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.sound-toggle[aria-pressed="false"] {
+  color: var(--muted);
+}
+
+.sound-toggle:hover {
+  background: #2b2720;
+  color: #f1ebe0;
+}
+
+.sound-toggle svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+.sound-toggle[aria-pressed="true"] .sound-slash,
+.sound-toggle[aria-pressed="false"] .sound-waves {
+  display: none;
 }
 
 .wordmark,

@@ -12,9 +12,18 @@
           <span class="wordmark-icon" aria-hidden="true"></span>
           <span class="header-label">ChessStation</span>
         </a>
-        <nav aria-label="Основная навигация">
-          <a class="nav-link" href="#/"><span class="header-label">Партии</span></a>
-        </nav>
+        <div class="header-actions">
+          <nav aria-label="Основная навигация">
+            <a class="nav-link" href="#/"><span class="header-label">Партии</span></a>
+          </nav>
+          <button type="button" class="sound-toggle" id="sound-toggle" aria-label="Звук ходов" aria-pressed="true" title="Выключить звук ходов">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10h3l5-4v12l-5-4H4z"/>
+              <path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/>
+              <path class="sound-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 

@@ -67,6 +67,7 @@ export function createEditor(screen, { onSave, onDelete }) {
   let selected;
   let flipped;
   let busy = false;
+  let soundEnabled = true;
 
   function snapshot() {
     return JSON.stringify([record.history.map((move) => move.san), record.fields]);
@@ -189,7 +190,7 @@ export function createEditor(screen, { onSave, onDelete }) {
         moves: record.history.slice(0, ply).map((move) => move.from + move.to + (move.promotion ?? '')).join(' '),
       });
     }
-    if (sound && Math.abs(ply - previous) === 1) {
+    if (soundEnabled && sound && Math.abs(ply - previous) === 1) {
       playSound(record.history[Math.max(ply, previous) - 1]);
     }
   }
@@ -436,5 +437,15 @@ export function createEditor(screen, { onSave, onDelete }) {
     }
   });
 
-  return { open, close: analysis.close, isDirty, isBusy: () => busy || promotion.open || pgnDialog.open };
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    if (!soundEnabled) {
+      for (const sound of [...sounds.move, ...sounds.capture]) {
+        sound.pause();
+      }
+    }
+    return soundEnabled;
+  }
+
+  return { open, close: analysis.close, isDirty, isBusy: () => busy || promotion.open || pgnDialog.open, toggleSound };
 }
