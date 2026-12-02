@@ -420,11 +420,18 @@ a {
 }
 
 .moves button {
-  min-block-size: 2.1rem;
+  min-block-size: 1.875rem;
+  margin: 2px;
   border-color: transparent;
+  padding: 0.25rem 0.1875rem;
   background: transparent;
   font-family: "Noto Chess", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
   text-align: start;
+}
+
+.moves button:focus-visible {
+  outline-offset: -3px;
 }
 
 .moves button[aria-current] {
