@@ -88,8 +88,8 @@
 
           <section class="panel moves-panel" aria-labelledby="moves-title">
             <section id="analysis" class="analysis-panel" aria-label="Анализ позиции">
-              <div class="analysis-header">
-                <label class="analysis-toggle">
+              <div class="panel-toggle-header">
+                <label class="panel-toggle">
                   <input id="engine-toggle" type="checkbox" aria-controls="analysis-body" checked>
                   <span>Анализ</span>
                 </label>
@@ -143,6 +143,17 @@
                   <option value="64">64 МБ</option>
                 </select>
                 <p class="analysis-engine-name">Stockfish 19 Lite</p>
+              </div>
+            </section>
+            <section class="opening-panel" aria-labelledby="opening-title">
+              <div class="panel-toggle-header">
+                <label class="panel-toggle">
+                  <input id="opening-toggle" type="checkbox" aria-controls="opening-body" checked>
+                  <span id="opening-title">Дебютная классификация</span>
+                </label>
+              </div>
+              <div id="opening-body" class="opening-body">
+                <p id="opening-name" class="opening-name"></p>
               </div>
             </section>
             <div class="panel-heading moves-heading">

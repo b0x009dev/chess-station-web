@@ -1,0 +1,8 @@
+Chess opening names and lines from the Lichess chess-openings dataset.
+
+Source revision
+https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074
+
+The TSV files a.tsv through e.tsv are included without changes.
+The dataset is released under the CC0 1.0 Public Domain Dedication.
+https://creativecommons.org/publicdomain/zero/1.0/

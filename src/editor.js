@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { createAnalysis } from './analysis.js';
 import { deleteGame, saveGame } from './api.js';
 import { bindBoard, createPiece, renderBoard } from './board.js';
+import { loadOpenings, openingNamesByPly } from './openings.js';
 import { editableTags, gameFields, readPgn, writePgn } from './pgn.js';
 
 const sounds = { move: [], capture: [] };
@@ -39,6 +40,9 @@ export function createEditor(screen, { onSave, onDelete }) {
   const movesPanel = screen.querySelector('.moves-panel');
   const analysis = createAnalysis(screen);
   const moves = screen.querySelector('#moves');
+  const openingToggle = screen.querySelector('#opening-toggle');
+  const openingBody = screen.querySelector('#opening-body');
+  const openingName = screen.querySelector('#opening-name');
   const emptyMoves = screen.querySelector('#moves-empty');
   const steps = Array.from(screen.querySelectorAll('[data-step]'));
   const turn = screen.querySelector('#turn');
@@ -68,6 +72,9 @@ export function createEditor(screen, { onSave, onDelete }) {
   let flipped;
   let busy = false;
   let soundEnabled = true;
+  let openingIndex;
+  let openingNames = [];
+  let openingsUnavailable = false;
 
   function snapshot() {
     return JSON.stringify([record.history.map((move) => move.san), record.fields]);
@@ -154,7 +161,36 @@ export function createEditor(screen, { onSave, onDelete }) {
     }
   }
 
+  function showOpening() {
+    const name = openingNames[ply];
+    const label = name || (openingsUnavailable ? 'Справочник недоступен' : '');
+    if (openingName.textContent !== label) {
+      openingName.textContent = label;
+      openingName.lang = name ? 'en' : 'ru';
+      openingName.scrollTop = 0;
+    }
+  }
+
+  function requestOpenings() {
+    const current = record;
+    openingsUnavailable = false;
+    showOpening();
+    loadOpenings().then((index) => {
+      openingIndex = index;
+      if (record === current && !screen.hidden) {
+        openingNames = openingNamesByPly(index, record.history);
+        showOpening();
+      }
+    }, () => {
+      if (record === current && !screen.hidden) {
+        openingsUnavailable = true;
+        showOpening();
+      }
+    });
+  }
+
   function renderHistory() {
+    openingNames = openingIndex ? openingNamesByPly(openingIndex, record.history) : [];
     const rows = [];
     for (let index = 0; index < record.history.length; index += 2) {
       const row = document.createElement('li');
@@ -181,6 +217,7 @@ export function createEditor(screen, { onSave, onDelete }) {
     chess = new Chess(lastMove?.after);
     selected = null;
     drawPosition();
+    showOpening();
     if (ply !== previous || !sound) {
       analysis.setPosition({
         fen: chess.fen(),
@@ -219,6 +256,7 @@ export function createEditor(screen, { onSave, onDelete }) {
     const last = new Chess(record.history.at(-1)?.after);
     record.automatic = ending(last) === record.fields.Result;
     flipped = false;
+    openingsUnavailable = false;
     baseline = snapshot();
     fillFields();
     title.textContent = game ? `Партия №${game.id}` : 'Новая партия';
@@ -233,6 +271,10 @@ export function createEditor(screen, { onSave, onDelete }) {
     renderHistory();
     moves.scrollTop = 0;
     goTo(0, false);
+
+    if (!openingIndex && !issue) {
+      requestOpenings();
+    }
   }
 
   function choosePromotion(color, choices) {
@@ -304,6 +346,13 @@ export function createEditor(screen, { onSave, onDelete }) {
         play(selected, square);
       }
     },
+  });
+
+  openingToggle.addEventListener('change', () => {
+    openingBody.hidden = !openingToggle.checked;
+    if (openingToggle.checked && openingsUnavailable) {
+      requestOpenings();
+    }
   });
 
   movesPanel.addEventListener('click', (event) => {

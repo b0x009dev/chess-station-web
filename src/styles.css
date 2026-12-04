@@ -385,6 +385,36 @@ body:has(#editor:not([hidden])) .shell {
   font-weight: 650;
 }
 
+.opening-panel {
+  container-type: inline-size;
+}
+
+.opening-body {
+  padding: 0.45rem 0.65rem;
+}
+
+.opening-name {
+  block-size: 2lh;
+  overflow-y: auto;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+
+@container (max-width: 22rem) {
+  .opening-name {
+    block-size: 3lh;
+  }
+}
+
+@container (max-width: 16rem) {
+  .opening-name {
+    block-size: 4lh;
+  }
+}
+
 .moves-heading {
   display: flex;
   align-items: baseline;
@@ -486,25 +516,27 @@ body:has(#editor:not([hidden])) .shell {
   box-shadow: 0 -1px #2c3025, 0 1px #2c3025;
 }
 
-.analysis-panel {
+.analysis-panel,
+.opening-panel {
   border-block-end: 1px solid var(--line);
   background: #2a2721;
 }
 
-.analysis-header,
-.analysis-summary {
+.panel-toggle-header,
+.analysis-summary,
+.analysis-variants {
   display: flex;
-  align-items: center;
   gap: 0.25rem;
   padding-inline: 0.65rem;
 }
 
-.analysis-header {
+.panel-toggle-header {
+  align-items: center;
   justify-content: space-between;
   min-block-size: 2.5rem;
 }
 
-.analysis-toggle {
+.panel-toggle {
   display: flex;
   align-items: center;
   min-block-size: 2.375rem;
@@ -514,8 +546,9 @@ body:has(#editor:not([hidden])) .shell {
   cursor: pointer;
 }
 
-.analysis-toggle input {
+.panel-toggle input {
   display: grid;
+  flex: none;
   align-items: center;
   appearance: none;
   inline-size: 2.125rem;
@@ -528,7 +561,7 @@ body:has(#editor:not([hidden])) .shell {
   cursor: pointer;
 }
 
-.analysis-toggle input::before {
+.panel-toggle input::before {
   inline-size: 0.8125rem;
   block-size: 0.8125rem;
   border-radius: 50%;
@@ -537,14 +570,30 @@ body:has(#editor:not([hidden])) .shell {
   transition: transform 150ms ease;
 }
 
-.analysis-toggle input:checked {
+.panel-toggle input:checked {
   border-color: #9aa581;
   background: #bac6a3;
 }
 
-.analysis-toggle input:checked::before {
+.panel-toggle input:checked::before {
   transform: translateX(0.875rem);
   background: #2b3424;
+}
+
+@media (forced-colors: active) {
+  .panel-toggle input,
+  .panel-toggle input:checked {
+    display: block;
+    appearance: auto;
+    inline-size: 1.1875rem;
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .panel-toggle input::before {
+    content: none;
+  }
 }
 
 .analysis-icon {
@@ -597,10 +646,15 @@ body:has(#editor:not([hidden])) .shell {
   outline-offset: -2px;
 }
 
-.analysis-summary {
-  min-block-size: 3.125rem;
+.analysis-summary,
+.opening-body {
   border-block-start: 1px solid #4d5040;
   background: #22231d;
+}
+
+.analysis-summary {
+  align-items: center;
+  min-block-size: 3.125rem;
 }
 
 .analysis-score {
@@ -639,10 +693,8 @@ body:has(#editor:not([hidden])) .shell {
 
 .analysis-variants {
   --variation-row-height: 2rem;
-  display: flex;
   align-items: start;
-  gap: 0.25rem;
-  padding: 0.25rem 0.4rem 0.25rem 0.65rem;
+  padding-block: 0.25rem;
   background: #21201c;
 }
 
@@ -721,7 +773,7 @@ body:has(#editor:not([hidden])) .shell {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .analysis-toggle input::before,
+  .panel-toggle input::before,
   .eval-fill {
     transition: none;
   }
@@ -1046,12 +1098,17 @@ dialog pre {
     font-size: 1.375rem;
   }
 
+  .panel-toggle-header {
+    min-block-size: 2.75rem;
+  }
+
   .analysis-icon {
     inline-size: 2.75rem;
     min-block-size: 2.75rem;
   }
 
-  .analysis-summary .analysis-icon {
+  .analysis-summary .analysis-icon,
+  .analysis-variants .analysis-icon {
     inline-size: 2.25rem;
   }
 
@@ -1075,7 +1132,8 @@ dialog pre {
     margin-inline: auto;
   }
 
-  .analysis-summary .analysis-icon {
+  .analysis-summary .analysis-icon,
+  .analysis-variants .analysis-icon {
     inline-size: 2.75rem;
   }
 }
