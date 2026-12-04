@@ -445,10 +445,6 @@ body:has(#editor:not([hidden])) .shell {
   box-shadow: 0 1px 5px #0e120d80;
 }
 
-.eval-gauge.is-flipped {
-  transform: scaleY(-1);
-}
-
 .eval-gauge::after {
   position: absolute;
   inset: 0;
@@ -461,29 +457,33 @@ body:has(#editor:not([hidden])) .shell {
   position: absolute;
   inset: auto 0 0;
   block-size: var(--white-share, 50%);
-  border-block-start: 1px solid #d6e5bb;
   background: linear-gradient(90deg, #647851, #a2b88a 45%, #8ca675 68%, #586f49);
   transition: block-size 1s ease;
+}
+
+.eval-gauge.is-flipped .eval-fill {
+  inset: 0 0 auto;
 }
 
 .eval-ticks {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0 calc(12.5% - 2px),
-    #293123 calc(12.5% - 2px) calc(12.5% - 1px),
-    #e2ebd5 calc(12.5% - 1px) 12.5%
-  );
+  display: grid;
+  grid-template-rows: repeat(8, minmax(0, 1fr));
 }
 
-.eval-ticks::after {
-  position: absolute;
-  inset: 50% 0 auto;
+.eval-ticks span {
+  align-self: end;
+  margin-block-end: -1px;
+  border-block-start: 1px solid #293123;
+  border-block-end: 1px solid #e2ebd5;
+}
+
+.eval-ticks .eval-midpoint {
+  margin-block-end: -1.5px;
   border-block-start: 3px solid #e8c68b;
+  border-block-end: 0;
   box-shadow: 0 -1px #2c3025, 0 1px #2c3025;
-  transform: translateY(-50%);
-  content: "";
 }
 
 .analysis-panel {
