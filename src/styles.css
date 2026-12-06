@@ -660,7 +660,7 @@ body:has(#editor:not([hidden])) .shell {
   color: var(--muted);
 }
 
-:is(.analysis-icon, .editor-actions button) svg {
+:is(.analysis-icon, .editor-actions button, .sort-direction) svg {
   inline-size: 1.1875rem;
   block-size: 1.1875rem;
   fill: none;
@@ -1099,7 +1099,7 @@ details[open] > :is(.details-heading, .advanced-search summary)::after {
 }
 
 .search-form :is(input, select, button),
-.catalog-toolbar select {
+.catalog-sort :is(select, button) {
   min-block-size: 2.75rem;
 }
 
@@ -1180,11 +1180,41 @@ details[open] > :is(.details-heading, .advanced-search summary)::after {
   border-block-end: 1px solid var(--line);
 }
 
-.catalog-toolbar label {
+.catalog-sort,
+.catalog-sort-controls {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+}
+
+.catalog-sort {
+  gap: 0.65rem;
   margin-inline-start: auto;
+}
+
+.catalog-sort-controls {
+  gap: 0.35rem;
+}
+
+.catalog-sort select {
+  min-inline-size: 10rem;
+}
+
+.sort-direction {
+  display: grid;
+  flex: none;
+  inline-size: 2.75rem;
+  place-items: center;
+  padding: 0;
+  background: #30291f;
+  color: var(--accent);
+}
+
+.sort-direction:hover {
+  background: #423627;
+}
+
+.sort-direction[data-direction="desc"] svg {
+  transform: rotate(180deg);
 }
 
 .search-total {
@@ -1206,6 +1236,46 @@ details[open] > :is(.details-heading, .advanced-search summary)::after {
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   overflow-wrap: anywhere;
+}
+
+#catalog-columns {
+  padding-block: 0.125rem;
+}
+
+.column-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.5rem;
+  border-color: transparent;
+  padding: 0 0.25rem 0 0;
+  background: transparent;
+  text-align: start;
+}
+
+.column-sort:hover:not(:disabled),
+.column-sort[data-direction] {
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.column-sort::after {
+  flex: none;
+  inline-size: 0.42rem;
+  block-size: 0.42rem;
+  visibility: hidden;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  content: "";
+  transform: translateY(-0.1rem) rotate(45deg);
+}
+
+.column-sort[data-direction]::after {
+  visibility: visible;
+}
+
+.column-sort[data-direction="asc"]::after {
+  transform: translateY(0.1rem) rotate(225deg);
 }
 
 .games li + li {
@@ -1369,12 +1439,12 @@ dialog pre {
     padding-inline: 0.75rem;
   }
 
-  .catalog-toolbar label {
+  .catalog-sort {
     inline-size: 100%;
     order: -1;
   }
 
-  .catalog-toolbar select {
+  .catalog-sort :is(.catalog-sort-controls, select) {
     flex: 1;
     min-inline-size: 0;
   }
@@ -1439,7 +1509,8 @@ dialog pre {
     padding-inline: 0.6rem;
   }
 
-  .catalog-toolbar label {
+  .catalog-sort {
     display: grid;
+    gap: 0.35rem;
   }
 }

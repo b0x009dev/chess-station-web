@@ -2,14 +2,14 @@ const base = `${import.meta.env.BASE_URL}api/v1/games`;
 const unavailable = 'Сервер недоступен. Попробуйте ещё раз.';
 const errorCodes = ['VALIDATION_ERROR', 'GAME_NOT_FOUND', 'NOT_FOUND', 'PAYLOAD_TOO_LARGE', 'TOO_MANY_REQUESTS', 'INTERNAL_ERROR'];
 
-async function request(path, method = 'GET', body) {
+async function request(path, { method = 'GET', body, timeout = 15000 } = {}) {
   let response;
   try {
     response = await fetch(base + path, {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeout),
     });
   } catch {
     throw new Error(unavailable);
@@ -38,7 +38,7 @@ async function request(path, method = 'GET', body) {
 
 export function listGames(filters, page = 1, limit = 20) {
   const query = new URLSearchParams({ ...filters, page, limit });
-  return request(`?${query}`);
+  return request(`?${query}`, { timeout: 30000 });
 }
 
 export function getGame(id) {
@@ -46,9 +46,10 @@ export function getGame(id) {
 }
 
 export function saveGame(id, pgn) {
-  return id === null ? request('', 'POST', { pgn }) : request(`/${id}`, 'PUT', { pgn });
+  const creating = id === null;
+  return request(creating ? '' : `/${id}`, { method: creating ? 'POST' : 'PUT', body: { pgn } });
 }
 
 export function deleteGame(id) {
-  return request(`/${id}`, 'DELETE');
+  return request(`/${id}`, { method: 'DELETE' });
 }
