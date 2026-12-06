@@ -4,6 +4,7 @@ import { deleteGame, saveGame } from './api.js';
 import { bindBoard, createPiece, renderBoard } from './board.js';
 import { loadOpenings, openingNamesByPly } from './openings.js';
 import { editableTags, gameFields, readPgn, readPgnHeaders, writePgn } from './pgn.js';
+import { syncSelect } from './select.js';
 
 const sounds = { move: [], capture: [] };
 
@@ -103,12 +104,14 @@ export function createEditor(screen, { onSave, onDelete }) {
       error.hidden = true;
       inputs[error.dataset.error].removeAttribute('aria-invalid');
     }
+    syncSelect(inputs.Result);
   }
 
   function fillFields() {
     for (const name of editableTags) {
       inputs[name].value = record.fields[name];
     }
+    syncSelect(inputs.Result);
   }
 
   function showHeading() {
@@ -141,7 +144,12 @@ export function createEditor(screen, { onSave, onDelete }) {
       field.textContent = error.message;
       field.hidden = false;
       inputs[error.field].setAttribute('aria-invalid', 'true');
-      inputs[error.field].focus();
+      if (inputs[error.field] instanceof HTMLSelectElement) {
+        syncSelect(inputs[error.field]);
+        screen.querySelector('#game-result-trigger')?.focus();
+      } else {
+        inputs[error.field].focus();
+      }
     } else {
       showMessage(error.message, true);
     }
@@ -159,6 +167,7 @@ export function createEditor(screen, { onSave, onDelete }) {
     for (const input of Object.values(inputs)) {
       input.disabled = busy;
     }
+    syncSelect(inputs.Result);
   }
 
   function drawPosition() {
@@ -370,6 +379,7 @@ export function createEditor(screen, { onSave, onDelete }) {
       record.fields.Result = result ?? '*';
       record.automatic = Boolean(result);
       inputs.Result.value = record.fields.Result;
+      syncSelect(inputs.Result);
     }
     record.history = [...record.history.slice(0, ply), move];
     showMessage('');
@@ -414,7 +424,7 @@ export function createEditor(screen, { onSave, onDelete }) {
 
   window.addEventListener('keydown', (event) => {
     if (screen.hidden || busy || record.issue || promotion.open || pgnDialog.open ||
-      event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, select, textarea, [contenteditable]')) {
+      event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, select, textarea, [role="combobox"], [contenteditable]')) {
       return;
     }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -544,5 +554,15 @@ export function createEditor(screen, { onSave, onDelete }) {
     return soundEnabled;
   }
 
-  return { open, close: analysis.close, isDirty, isBusy: () => busy || promotion.open || pgnDialog.open, toggleSound };
+  return {
+    open,
+    close: analysis.close,
+    isDirty,
+    isBusy: () => busy || promotion.open || pgnDialog.open,
+    toggleSound,
+    showImportError(text) {
+      showMessage(text, true);
+      message.scrollIntoView({ block: 'nearest' });
+    },
+  };
 }

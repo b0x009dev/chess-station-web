@@ -42,41 +42,61 @@
             <a class="primary-link" href="#/new">Новая партия</a>
           </div>
         </div>
-        <form id="search-form" class="panel search-form" role="search">
-          <label class="search-quick" for="player">Имя игрока
-            <input id="player" type="search" name="player" autocomplete="off">
-          </label>
-          <details class="advanced-search">
-            <summary>
-              <span>Расширенный поиск</span>
-              <span id="active-filters" class="active-filters" hidden></span>
-            </summary>
-            <div class="search-filters">
-              <label>Белые <input name="white" type="search" autocomplete="off"></label>
-              <label>Чёрные <input name="black" type="search" autocomplete="off"></label>
-              <label>Событие <input name="event" type="search" autocomplete="off"></label>
-              <fieldset class="search-years">
-                <legend>Годы</legend>
-                <label for="year-from">С <input id="year-from" name="yearFrom" inputmode="numeric" maxlength="4"></label>
-                <label for="year-to">По <input id="year-to" name="yearTo" inputmode="numeric" maxlength="4"></label>
-              </fieldset>
-              <label>Результат
-                <select name="result">
-                  <option value="">Любой</option>
-                  <option value="1-0">1–0 · победа белых</option>
-                  <option value="0-1">0–1 · победа чёрных</option>
-                  <option value="1/2-1/2">½–½ · ничья</option>
-                  <option value="*">Не определён</option>
-                </select>
-              </label>
+        <form id="search-form" class="panel search-form" role="search" aria-label="Поиск партий">
+          <div class="search-bar">
+            <div class="search-field search-quick" data-suggestions>
+              <label class="search-hidden-label" for="player">Имя игрока</label>
+              <div class="search-input">
+                <svg class="search-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                <input id="player" name="player" placeholder="Имя игрока" autocomplete="off" maxlength="255" enterkeyhint="search">
+              </div>
             </div>
-          </details>
-          <div class="search-actions">
-            <button type="submit" class="primary-link">Найти</button>
-            <button type="button" id="clear-search">Сбросить</button>
+            <button type="submit" class="primary-link search-submit">Найти</button>
+            <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="search-filters">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M6 12h12m-9 6h6"/><path d="M8 3v6m8 0v6m-4 0v6"/></svg>
+              <span>Фильтры</span>
+              <span id="active-filters" class="active-filters" hidden></span>
+            </button>
+          </div>
+          <div id="search-filters" class="search-filters" hidden>
+            <div class="search-field" data-suggestions>
+              <label for="filter-white">Белые</label>
+              <div class="search-input"><input id="filter-white" name="white" autocomplete="off" maxlength="255"></div>
+            </div>
+            <div class="search-field" data-suggestions>
+              <label for="filter-black">Чёрные</label>
+              <div class="search-input"><input id="filter-black" name="black" autocomplete="off" maxlength="255"></div>
+            </div>
+            <div class="search-field" data-suggestions>
+              <label for="filter-event">Событие</label>
+              <div class="search-input"><input id="filter-event" name="event" autocomplete="off" maxlength="255"></div>
+            </div>
+            <fieldset class="search-years">
+              <legend>Годы</legend>
+              <label for="year-from">С <input id="year-from" name="yearFrom" inputmode="numeric" maxlength="4"></label>
+              <label for="year-to">По <input id="year-to" name="yearTo" inputmode="numeric" maxlength="4"></label>
+            </fieldset>
+            <div class="search-field">
+              <label for="filter-result">Результат</label>
+              <select name="result" id="filter-result">
+                <option value="">Любой</option>
+                <option value="1-0">1–0 · победа белых</option>
+                <option value="0-1">0–1 · победа чёрных</option>
+                <option value="1/2-1/2">½–½ · ничья</option>
+                <option value="*">Не определён</option>
+              </select>
+            </div>
+            <p id="year-error" class="search-error" role="alert" hidden></p>
+          </div>
+          <div id="search-footer" class="search-footer" hidden>
+            <ul id="search-conditions" class="search-conditions" aria-label="Применённые условия"></ul>
+            <div class="search-actions">
+              <button type="button" id="clear-search" class="search-reset">Сбросить</button>
+              <button type="submit" id="apply-search" hidden>Применить</button>
+            </div>
           </div>
         </form>
-        <div class="panel catalog-results" aria-label="Список партий">
+        <div id="catalog-results" class="panel catalog-results" role="region" aria-label="Список партий" tabindex="-1">
           <div class="catalog-toolbar">
             <p id="search-total" class="search-total" role="status"></p>
             <div class="catalog-sort">
@@ -262,7 +282,7 @@
                 <label>Событие <input name="Event"><small data-error="Event" hidden></small></label>
                 <label>Дата <input name="Date" spellcheck="false" placeholder="ГГГГ.ММ.ДД"><small data-error="Date" hidden></small></label>
                 <label>Результат
-                  <select name="Result">
+                  <select name="Result" id="game-result">
                     <option value="*">Не определён</option>
                     <option value="1-0">1–0 · победа белых</option>
                     <option value="0-1">0–1 · победа чёрных</option>

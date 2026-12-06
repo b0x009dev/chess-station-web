@@ -2,6 +2,7 @@ import { getGame, listGames } from './api.js';
 import { createCatalog } from './catalog.js';
 import { createEditor } from './editor.js';
 import { readPgnFile } from './pgn.js';
+import { enhanceSelect } from './select.js';
 import './styles.css';
 
 const catalogScreen = document.querySelector('#catalog');
@@ -17,6 +18,7 @@ const catalogTotal = document.querySelector('#catalog-total');
 const plurals = new Intl.PluralRules('ru-RU');
 const countLabels = { one: 'партия', few: 'партии', many: 'партий', other: 'партий' };
 let countRevision = 0;
+document.querySelectorAll('select').forEach(enhanceSelect);
 const catalog = createCatalog(catalogScreen, showCatalogTotal);
 const editor = createEditor(editorScreen, {
   onSave(id, created) {
@@ -37,6 +39,7 @@ const editor = createEditor(editorScreen, {
 let entry = history.state?.entry ?? 0;
 let currentHash = window.location.hash;
 let revision = 0;
+history.scrollRestoration = 'manual';
 history.replaceState({ entry }, '');
 
 function showCatalogTotal(total) {
@@ -141,6 +144,7 @@ document.addEventListener('click', (event) => {
   }
   event.preventDefault();
   if (link.hash !== currentHash && canLeave()) {
+    catalog.remember(link);
     navigate(link.hash);
   }
 });
@@ -159,6 +163,7 @@ window.addEventListener('popstate', () => {
   currentHash = hash;
   history.replaceState({ entry }, '');
   showRoute();
+  if (hash !== '' && hash !== '#/') window.scrollTo(0, 0);
 });
 
 window.addEventListener('beforeunload', (event) => {
@@ -183,8 +188,13 @@ pgnFile.addEventListener('change', async () => {
     }
   } catch (error) {
     if (current === revision) {
-      importMessage.textContent = error.message;
-      importMessage.hidden = false;
+      if (editorScreen.hidden) {
+        importMessage.textContent = error.message;
+        importMessage.hidden = false;
+        importMessage.scrollIntoView({ block: 'nearest' });
+      } else {
+        editor.showImportError(error.message);
+      }
     }
   }
 });

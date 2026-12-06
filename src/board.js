@@ -33,6 +33,7 @@ export function createPiece(color, type, square = '') {
 export function renderBoard(frame, { position, flipped, selected, destinations, lastMove, checked, locked }) {
   const board = frame.querySelector('#board');
   const focused = board.contains(document.activeElement) ? document.activeElement.dataset.square : null;
+  const tabSquare = focused ?? board.querySelector('[tabindex="0"]')?.dataset.square ?? 'e2';
   const ranks = flipped ? [...position].reverse() : position;
   const columns = flipped ? [...files].reverse() : [...files];
   const cells = ranks.flatMap((rank, row) => {
@@ -42,6 +43,7 @@ export function renderBoard(frame, { position, flipped, selected, destinations, 
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.disabled = locked;
+      cell.tabIndex = square === tabSquare ? 0 : -1;
       cell.className = (row + column) % 2 === 0 ? 'square square-light' : 'square square-dark';
       cell.dataset.square = square;
       cell.setAttribute('aria-label', square);
@@ -72,6 +74,25 @@ export function renderBoard(frame, { position, flipped, selected, destinations, 
 export function bindBoard(board, { select, canDrag, drop }) {
   let pointer;
   let dragged = false;
+
+  board.addEventListener('focusin', (event) => {
+    const cell = event.target.closest('[data-square]');
+    if (cell) {
+      const previous = board.querySelector('[tabindex="0"]');
+      if (previous) previous.tabIndex = -1;
+      cell.tabIndex = 0;
+    }
+  });
+
+  board.addEventListener('keydown', (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[event.key];
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const position = Array.from(board.children).indexOf(event.target);
+    if (position < 0 || (step === -1 && position % 8 === 0) || (step === 1 && position % 8 === 7)) return;
+    board.children[position + step]?.focus({ preventScroll: true });
+  });
 
   board.addEventListener('click', (event) => {
     const square = event.target.closest('[data-square]')?.dataset.square;

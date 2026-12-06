@@ -2,14 +2,15 @@ const base = `${import.meta.env.BASE_URL}api/v1/games`;
 const unavailable = 'Сервер недоступен. Попробуйте ещё раз.';
 const errorCodes = ['VALIDATION_ERROR', 'GAME_NOT_FOUND', 'NOT_FOUND', 'PAYLOAD_TOO_LARGE', 'TOO_MANY_REQUESTS', 'INTERNAL_ERROR'];
 
-async function request(path, { method = 'GET', body, timeout = 15000 } = {}) {
+async function request(path, { method = 'GET', body, timeout = 15000, signal } = {}) {
+  const deadline = AbortSignal.timeout(timeout);
   let response;
   try {
     response = await fetch(base + path, {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeout),
+      signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
     });
   } catch {
     throw new Error(unavailable);
@@ -36,9 +37,15 @@ async function request(path, { method = 'GET', body, timeout = 15000 } = {}) {
   return data;
 }
 
-export function listGames(filters, page = 1, limit = 20) {
+export function listGames(filters, page = 1, limit = 20, signal) {
   const query = new URLSearchParams({ ...filters, page, limit });
-  return request(`?${query}`, { timeout: 30000 });
+  return request(`?${query}`, { timeout: 30000, signal });
+}
+
+export async function listSuggestions(field, q, signal) {
+  const query = new URLSearchParams({ field, q });
+  const { items } = await request(`/suggestions?${query}`, { timeout: 5000, signal });
+  return items;
 }
 
 export function getGame(id) {
