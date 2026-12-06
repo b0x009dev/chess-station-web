@@ -28,14 +28,15 @@
   --workspace-gap: clamp(0.75rem, 2.4svh, 1.5rem);
   --column-gap: clamp(1rem, 1.75vw, 1.625rem);
   --sidebar-width: clamp(12.5rem, 17vw, 18rem);
-  --details-width: clamp(13rem, 16vw, 15rem);
+  --details-width: clamp(13.5rem, 16vw, 15rem);
+  --details-max-width: 22rem;
   --moves-width: clamp(17rem, 27vw, 25rem);
   --gauge-width: clamp(0.625rem, 1.15vw, 0.875rem);
   --gauge-gap: 0.4rem;
   --coordinate-size: clamp(1rem, 2vw, 1.5rem);
   --board-width: max(13rem, calc(100svh - var(--header-height) - 2 * var(--workspace-gap) - var(--coordinate-size)));
   --board-frame-width: calc(var(--board-width) + var(--coordinate-size) + var(--gauge-width) + var(--gauge-gap));
-  --editor-width: calc(var(--board-frame-width) + var(--details-width) + var(--moves-width) + 2 * var(--column-gap));
+  --editor-width: calc(var(--board-frame-width) + var(--details-max-width) + var(--moves-width) + 2 * var(--column-gap));
 }
 
 * {
@@ -96,6 +97,7 @@ a {
 }
 
 body:has(#editor:not([hidden])) .shell {
+  --page-gutter: clamp(0.75rem, 1.125vw, 1.25rem);
   --shell-width: var(--editor-width);
 }
 
@@ -235,7 +237,7 @@ body:has(#editor:not([hidden])) .shell {
 
 .editor-layout {
   display: grid;
-  grid-template-columns: var(--details-width) minmax(0, 1fr) var(--moves-width);
+  grid-template-columns: minmax(var(--details-width), 1fr) minmax(0, var(--board-frame-width)) var(--moves-width);
   grid-template-rows: auto 1fr;
   grid-template-areas: "heading board moves" "details board moves";
   align-items: start;
@@ -256,9 +258,17 @@ body:has(#editor:not([hidden])) .shell {
 
 .editor-title {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 670;
+  font-size: 1rem;
+  font-weight: 650;
   line-height: 1.25;
+}
+
+.editor-title span {
+  display: block;
+}
+
+#editor-title-fallback {
+  font-size: 1.125rem;
 }
 
 .game-heading p {
@@ -402,7 +412,13 @@ body:has(#editor:not([hidden])) .shell {
 }
 
 .moves-panel {
+  --move-row-height: 2.1875rem;
   grid-area: moves;
+}
+
+.moves,
+.moves-empty {
+  block-size: calc(5 * var(--move-row-height));
 }
 
 .panel {
@@ -473,7 +489,6 @@ body:has(#editor:not([hidden])) .shell {
 
 .moves-empty {
   display: grid;
-  min-block-size: 7rem;
   place-content: center;
   margin: 0;
   padding: 1rem;
@@ -645,7 +660,7 @@ body:has(#editor:not([hidden])) .shell {
   color: var(--muted);
 }
 
-.analysis-icon svg {
+:is(.analysis-icon, .editor-actions button) svg {
   inline-size: 1.1875rem;
   block-size: 1.1875rem;
   fill: none;
@@ -854,8 +869,9 @@ body:has(#editor:not([hidden])) .shell {
 
 .moves {
   position: relative;
-  max-block-size: clamp(9rem, 44vh, 24rem);
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -864,6 +880,7 @@ body:has(#editor:not([hidden])) .shell {
 
 .moves li {
   display: grid;
+  block-size: var(--move-row-height);
   grid-template-columns: 2.6rem repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 0.15rem;
@@ -897,6 +914,15 @@ body:has(#editor:not([hidden])) .shell {
 .moves button[aria-current] {
   background: #4a3d2b;
   color: #ffe0b8;
+}
+
+@media (forced-colors: active) {
+  .moves button[aria-current] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }
 
 .game-details {
@@ -965,23 +991,20 @@ details[open] > :is(.details-heading, .advanced-search summary)::after {
 }
 
 .editor-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
 }
 
 .editor-actions button {
+  display: grid;
+  flex: 0 1 2.5rem;
   min-block-size: 2.5rem;
-  padding: 0.35rem 0.25rem;
-  font-size: 0.82rem;
-}
-
-.editor-actions .primary-link,
-#flip-board {
-  grid-column: 1 / -1;
+  place-items: center;
+  padding: 0;
 }
 
 .danger-button {
+  margin-inline-start: 0.25rem;
   color: #ffb6aa;
 }
 
@@ -1273,6 +1296,11 @@ dialog pre {
     grid-template-rows: auto auto 1fr;
     grid-template-areas: "heading moves" "board moves" "details moves";
   }
+
+  .editor-actions button {
+    flex-basis: 2.75rem;
+    min-block-size: 2.75rem;
+  }
 }
 
 @media (max-width: 60rem) {
@@ -1297,14 +1325,6 @@ dialog pre {
   .analysis-summary .analysis-icon,
   .analysis-variants .analysis-icon {
     inline-size: 2.25rem;
-  }
-
-  .moves-empty {
-    min-block-size: 5rem;
-  }
-
-  .editor-actions {
-    max-inline-size: 24rem;
   }
 }
 

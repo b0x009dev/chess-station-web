@@ -53,7 +53,8 @@ export function createEditor(screen, { onSave, onDelete }) {
   const turn = screen.querySelector('#turn');
   const details = screen.querySelector('#details');
   const form = screen.querySelector('#metadata');
-  const title = screen.querySelector('#editor-title');
+  const titlePlayers = [screen.querySelector('#editor-white'), screen.querySelector('#editor-black')];
+  const titleFallback = screen.querySelector('#editor-title-fallback');
   const titleEvent = screen.querySelector('#editor-event');
   const titleYear = screen.querySelector('#editor-year');
   const message = screen.querySelector('#editor-message');
@@ -112,8 +113,13 @@ export function createEditor(screen, { onSave, onDelete }) {
 
   function showHeading() {
     const { White, Black, Event, Date } = record.fields;
-    const players = [known(White), known(Black)].filter(Boolean);
-    title.textContent = players.join(' – ') || (record.id === null ? 'Новая партия' : `Партия №${record.id}`);
+    const players = [known(White), known(Black)];
+    for (const [index, player] of titlePlayers.entries()) {
+      player.textContent = players[index];
+      player.hidden = !players[index];
+    }
+    titleFallback.hidden = players.some(Boolean);
+    titleFallback.textContent = record.id === null ? 'Новая партия' : `Партия №${record.id}`;
 
     const event = known(Event);
     const round = known(record.tags.get('Round'));
@@ -146,7 +152,7 @@ export function createEditor(screen, { onSave, onDelete }) {
     flip.hidden = Boolean(record.issue);
     remove.hidden = record.id === null;
     save.disabled = busy || (record.id !== null && !isDirty());
-    save.textContent = busy ? 'Подождите…' : 'Сохранить';
+    save.title = busy ? 'Подождите…' : 'Сохранить';
     for (const button of [flip, viewPgn, exportPgn, importPgn, remove]) {
       button.disabled = busy;
     }
@@ -178,8 +184,13 @@ export function createEditor(screen, { onSave, onDelete }) {
     const active = moves.querySelector(`[data-ply="${ply}"]`);
     moves.querySelector('[aria-current]')?.removeAttribute('aria-current');
     active?.setAttribute('aria-current', 'step');
-    if (active && (active.offsetTop < moves.scrollTop || active.offsetTop + active.offsetHeight > moves.scrollTop + moves.clientHeight)) {
-      moves.scrollTop = Math.max(0, active.offsetTop - moves.clientHeight / 2);
+    if (active) {
+      const { offsetTop, offsetHeight } = active.parentElement;
+      if (offsetTop < moves.scrollTop) {
+        moves.scrollTop = offsetTop;
+      } else if (offsetTop + offsetHeight > moves.scrollTop + moves.clientHeight) {
+        moves.scrollTop = offsetTop + offsetHeight - moves.clientHeight;
+      }
     }
     for (const button of steps) {
       const backward = ['start', 'previous'].includes(button.dataset.step);
@@ -239,6 +250,9 @@ export function createEditor(screen, { onSave, onDelete }) {
     }
     const previous = ply;
     ply = Math.max(0, Math.min(record.history.length, target));
+    if (ply === 0) {
+      moves.scrollTop = 0;
+    }
     const lastMove = record.history[ply - 1];
     chess = new Chess(lastMove?.after);
     selected = null;
@@ -302,7 +316,6 @@ export function createEditor(screen, { onSave, onDelete }) {
     showMessage('');
     updateActions();
     renderHistory();
-    moves.scrollTop = 0;
     goTo(0, false);
 
     if (!openingIndex && !issue) {
