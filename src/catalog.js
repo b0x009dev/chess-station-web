@@ -20,6 +20,8 @@ function gameRow(game) {
 export function createCatalog(screen, onTotal) {
   const search = screen.querySelector('#search-form');
   const clear = screen.querySelector('#clear-search');
+  const activeFilters = screen.querySelector('#active-filters');
+  const sort = screen.querySelector('#game-sort');
   const searchedTotal = screen.querySelector('#search-total');
   const message = screen.querySelector('#catalog-message');
   const columns = screen.querySelector('#catalog-columns');
@@ -34,12 +36,8 @@ export function createCatalog(screen, onTotal) {
 
   async function load() {
     const current = ++revision;
-    for (const field of search.querySelectorAll('[name]')) {
-      field.value = filters[field.name] ?? '';
-    }
     const filtered = Object.keys(filters).length > 0;
-    clear.hidden = !filtered;
-    searchedTotal.hidden = true;
+    searchedTotal.textContent = '';
     pagination.hidden = true;
     columns.hidden = true;
     games.replaceChildren();
@@ -48,7 +46,7 @@ export function createCatalog(screen, onTotal) {
     message.textContent = 'Загрузка партий…';
 
     try {
-      const result = await listGames(filters, page);
+      const result = await listGames({ ...filters, sort: sort.value }, page);
       if (current !== revision) {
         return;
       }
@@ -61,13 +59,12 @@ export function createCatalog(screen, onTotal) {
         await load();
         return;
       }
+      if (filtered) {
+        searchedTotal.textContent = `Найдено: ${result.total.toLocaleString('ru-RU')}`;
+      }
       if (result.total === 0) {
         message.textContent = filtered ? 'По этому запросу партий нет.' : 'В базе пока нет партий.';
         return;
-      }
-      if (filtered) {
-        searchedTotal.textContent = `Найдено: ${result.total.toLocaleString('ru-RU')}`;
-        searchedTotal.hidden = false;
       }
       games.replaceChildren(...result.items.map(gameRow));
       columns.hidden = false;
@@ -93,6 +90,9 @@ export function createCatalog(screen, onTotal) {
       const trimmed = value.trim();
       return trimmed ? [[name, trimmed]] : [];
     }));
+    const count = Object.keys(filters).filter((name) => name !== 'player').length;
+    activeFilters.textContent = `Фильтров: ${count}`;
+    activeFilters.hidden = count === 0;
     page = 1;
     load();
   }
@@ -105,6 +105,10 @@ export function createCatalog(screen, onTotal) {
     search.reset();
     applyFilters();
     search.elements.player.focus();
+  });
+  sort.addEventListener('change', () => {
+    page = 1;
+    load();
   });
   previous.addEventListener('click', () => {
     page -= 1;

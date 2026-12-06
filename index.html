@@ -42,21 +42,24 @@
             <a class="primary-link" href="#/new">Новая партия</a>
           </div>
         </div>
-        <form id="search-form" class="search-form" role="search">
-          <label for="player">Имя игрока</label>
-          <div class="search-controls">
+        <form id="search-form" class="panel search-form" role="search">
+          <label class="search-quick" for="player">Имя игрока
             <input id="player" type="search" name="player" autocomplete="off">
-            <button type="submit">Найти</button>
-            <button type="button" id="clear-search" hidden>Сбросить</button>
-          </div>
+          </label>
           <details class="advanced-search">
-            <summary>Расширенный поиск</summary>
+            <summary>
+              <span>Расширенный поиск</span>
+              <span id="active-filters" class="active-filters" hidden></span>
+            </summary>
             <div class="search-filters">
               <label>Белые <input name="white" type="search" autocomplete="off"></label>
               <label>Чёрные <input name="black" type="search" autocomplete="off"></label>
               <label>Событие <input name="event" type="search" autocomplete="off"></label>
-              <label>Год от <input name="yearFrom" inputmode="numeric" maxlength="4"></label>
-              <label>Год до <input name="yearTo" inputmode="numeric" maxlength="4"></label>
+              <fieldset class="search-years">
+                <legend>Годы</legend>
+                <label for="year-from">С <input id="year-from" name="yearFrom" inputmode="numeric" maxlength="4"></label>
+                <label for="year-to">По <input id="year-to" name="yearTo" inputmode="numeric" maxlength="4"></label>
+              </fieldset>
               <label>Результат
                 <select name="result">
                   <option value="">Любой</option>
@@ -68,10 +71,23 @@
               </label>
             </div>
           </details>
+          <div class="search-actions">
+            <button type="submit" class="primary-link">Найти</button>
+            <button type="button" id="clear-search">Сбросить</button>
+          </div>
         </form>
         <div class="panel catalog-results" aria-label="Список партий">
+          <div class="catalog-toolbar">
+            <p id="search-total" class="search-total" role="status"></p>
+            <label for="game-sort">Сортировка
+              <select id="game-sort">
+                <option value="added">Недавно добавленные</option>
+                <option value="date-desc">По дате (сначала новые)</option>
+                <option value="date-asc">По дате (сначала старые)</option>
+              </select>
+            </label>
+          </div>
           <p id="catalog-message" class="message" role="status"></p>
-          <p id="search-total" class="search-total" role="status" hidden></p>
           <div id="catalog-columns" class="game-row panel-heading" aria-hidden="true" hidden>
             <span>Белые</span><span>Чёрные</span><span>Событие</span><span>Дата</span><span>Результат</span>
           </div>
