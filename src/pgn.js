@@ -40,7 +40,7 @@ function validateTag(name, value) {
   }
 }
 
-export function readPgn(pgn) {
+export function readPgnHeaders(pgn) {
   if (!pgn.trim() || pgn.startsWith('\uFEFF') || pgn.includes('\0') || !pgn.isWellFormed()) {
     throw new Error('PGN пуст или содержит недопустимые символы.');
   }
@@ -61,7 +61,11 @@ export function readPgn(pgn) {
     tags.set(name, value);
     moves = moves.slice(header.length).trimStart();
   }
+  return { tags, moves };
+}
 
+export function readPgn(pgn) {
+  const { tags, moves } = readPgnHeaders(pgn);
   if (tags.has('SetUp') || tags.has('FEN') || (tags.has('Variant') && tags.get('Variant') !== 'Standard')) {
     throw new Error('Редактор поддерживает партии со стандартной начальной позицией.');
   }

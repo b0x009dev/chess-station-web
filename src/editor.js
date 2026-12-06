@@ -3,7 +3,7 @@ import { createAnalysis } from './analysis.js';
 import { deleteGame, saveGame } from './api.js';
 import { bindBoard, createPiece, renderBoard } from './board.js';
 import { loadOpenings, openingNamesByPly } from './openings.js';
-import { editableTags, gameFields, readPgn, writePgn } from './pgn.js';
+import { editableTags, gameFields, readPgn, readPgnHeaders, writePgn } from './pgn.js';
 
 const sounds = { move: [], capture: [] };
 
@@ -34,6 +34,11 @@ function moveButton(move, ply) {
   return button;
 }
 
+function known(value) {
+  const text = value?.trim() ?? '';
+  return /^[?.]*$/.test(text) ? '' : text;
+}
+
 export function createEditor(screen, { onSave, onDelete }) {
   const frame = screen.querySelector('.board-frame');
   const board = frame.querySelector('#board');
@@ -49,6 +54,8 @@ export function createEditor(screen, { onSave, onDelete }) {
   const details = screen.querySelector('#details');
   const form = screen.querySelector('#metadata');
   const title = screen.querySelector('#editor-title');
+  const titleEvent = screen.querySelector('#editor-event');
+  const titleYear = screen.querySelector('#editor-year');
   const message = screen.querySelector('#editor-message');
   const unsupportedMessage = screen.querySelector('#unsupported-message');
   const save = screen.querySelector('#save-game');
@@ -103,9 +110,28 @@ export function createEditor(screen, { onSave, onDelete }) {
     }
   }
 
+  function showHeading() {
+    const { White, Black, Event, Date } = record.fields;
+    const players = [known(White), known(Black)].filter(Boolean);
+    title.textContent = players.join(' – ') || (record.id === null ? 'Новая партия' : `Партия №${record.id}`);
+
+    const event = known(Event);
+    const round = known(record.tags.get('Round'));
+    const eventType = record.tags.get('EventType') ?? '';
+    const match = /\bmatch\b|матч/iu.test(event) || /^match$/i.test(eventType);
+    const tournament = /\btournament\b|турнир/iu.test(event) || /^(?:swiss|tourn|tournament)$/i.test(eventType);
+    const roundLabel = match ? 'партия' : tournament ? 'тур' : '№';
+    titleEvent.textContent = [event, round && `${roundLabel}\u00a0${round}`].filter(Boolean).join(', ');
+    titleEvent.hidden = !titleEvent.textContent;
+
+    titleYear.textContent = /^\d{4}(?=\.|$)/.exec(Date)?.[0] ?? '';
+    titleYear.hidden = !titleYear.textContent;
+  }
+
   function showError(error) {
     const field = fieldErrors.find((item) => item.dataset.error === error.field);
     if (field) {
+      details.open = true;
       field.textContent = error.message;
       field.hidden = false;
       inputs[error.field].setAttribute('aria-invalid', 'true');
@@ -243,13 +269,19 @@ export function createEditor(screen, { onSave, onDelete }) {
         }
       } catch (error) {
         issue = error.message;
+        try {
+          parsed.tags = readPgnHeaders(game.pgn).tags;
+        } catch {
+          parsed.tags.clear();
+        }
       }
     }
     record = {
       ...parsed,
       id: game?.id ?? null,
       original: game?.pgn,
-      fields: gameFields(parsed.tags),
+      fields: game ? { White: game.white, Black: game.black, Event: game.event, Date: game.date, Result: game.result } :
+        gameFields(parsed.tags),
       imported: Boolean(draft),
       issue,
     };
@@ -259,7 +291,8 @@ export function createEditor(screen, { onSave, onDelete }) {
     openingsUnavailable = false;
     baseline = snapshot();
     fillFields();
-    title.textContent = game ? `Партия №${game.id}` : 'Новая партия';
+    details.open = true;
+    showHeading();
     unsupportedMessage.textContent = issue ? `Редактирование недоступно. ${issue}` : '';
     unsupportedMessage.hidden = !issue;
     frame.hidden = Boolean(issue);
@@ -400,6 +433,7 @@ export function createEditor(screen, { onSave, onDelete }) {
       record.automatic = false;
     }
     clearFieldErrors();
+    showHeading();
     showMessage('');
     updateActions();
   });
@@ -451,6 +485,7 @@ export function createEditor(screen, { onSave, onDelete }) {
     try {
       const source = pgn();
       setBusy(true);
+      const created = record.id === null;
       const game = await saveGame(record.id, source);
       record.id = game.id;
       record.original = game.pgn;
@@ -458,8 +493,8 @@ export function createEditor(screen, { onSave, onDelete }) {
       record.fields = { White: game.white, Black: game.black, Event: game.event, Date: game.date, Result: game.result };
       fillFields();
       baseline = snapshot();
-      title.textContent = `Партия №${game.id}`;
-      onSave(game.id);
+      showHeading();
+      onSave(game.id, created);
       showMessage('Партия сохранена.');
     } catch (error) {
       showError(error);

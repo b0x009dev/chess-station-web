@@ -36,8 +36,8 @@ async function request(path, method = 'GET', body) {
   return data;
 }
 
-export function listGames(player, page) {
-  const query = new URLSearchParams({ player, page, limit: 20 });
+export function listGames(filters, page = 1, limit = 20) {
+  const query = new URLSearchParams({ ...filters, page, limit });
   return request(`?${query}`);
 }
 

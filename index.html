@@ -10,7 +10,10 @@
       <div class="shell header-inner">
         <a class="wordmark" href="#/">
           <span class="wordmark-icon" aria-hidden="true"></span>
-          <span class="header-label">ChessStation</span>
+          <span class="wordmark-labels">
+            <span class="header-label">ChessStation</span>
+            <span id="catalog-total" class="catalog-total" hidden></span>
+          </span>
         </a>
         <div class="header-actions">
           <nav aria-label="Основная навигация">
@@ -44,10 +47,31 @@
           <div class="search-controls">
             <input id="player" type="search" name="player" autocomplete="off">
             <button type="submit">Найти</button>
+            <button type="button" id="clear-search" hidden>Сбросить</button>
           </div>
+          <details class="advanced-search">
+            <summary>Расширенный поиск</summary>
+            <div class="search-filters">
+              <label>Белые <input name="white" type="search" autocomplete="off"></label>
+              <label>Чёрные <input name="black" type="search" autocomplete="off"></label>
+              <label>Событие <input name="event" type="search" autocomplete="off"></label>
+              <label>Год от <input name="yearFrom" inputmode="numeric" maxlength="4"></label>
+              <label>Год до <input name="yearTo" inputmode="numeric" maxlength="4"></label>
+              <label>Результат
+                <select name="result">
+                  <option value="">Любой</option>
+                  <option value="1-0">1–0 · победа белых</option>
+                  <option value="0-1">0–1 · победа чёрных</option>
+                  <option value="1/2-1/2">½–½ · ничья</option>
+                  <option value="*">Не определён</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </form>
         <div class="panel catalog-results" aria-label="Список партий">
           <p id="catalog-message" class="message" role="status"></p>
+          <p id="search-total" class="search-total" role="status" hidden></p>
           <div id="catalog-columns" class="game-row panel-heading" aria-hidden="true" hidden>
             <span>Белые</span><span>Чёрные</span><span>Событие</span><span>Дата</span><span>Результат</span>
           </div>
@@ -62,6 +86,11 @@
 
       <section id="editor" aria-labelledby="editor-title" hidden>
         <div id="editor-layout" class="editor-layout">
+          <div class="game-heading">
+            <h1 id="editor-title" class="editor-title">Новая партия</h1>
+            <p id="editor-event" hidden></p>
+            <p id="editor-year" hidden></p>
+          </div>
           <div class="board-frame">
             <div class="board-coordinates board-ranks" aria-hidden="true"></div>
             <div class="board-surface">
@@ -171,9 +200,18 @@
           </section>
 
           <div class="game-sidebar">
-            <h1 id="editor-title" class="page-title">Новая партия</h1>
-            <section id="details" class="panel" aria-labelledby="details-title">
-              <h2 id="details-title" class="panel-heading">Сведения о партии</h2>
+            <p id="unsupported-message" class="message" hidden></p>
+            <div id="editor-actions" class="editor-actions">
+              <button type="submit" form="metadata" class="primary-link" id="save-game">Сохранить</button>
+              <button type="button" id="flip-board">Перевернуть доску</button>
+              <button type="button" id="view-pgn">Просмотр PGN</button>
+              <button type="button" id="export-pgn">Экспорт PGN</button>
+              <button type="button" data-import>Импорт PGN</button>
+              <button type="button" id="delete-game" class="danger-button">Удалить</button>
+            </div>
+            <p id="editor-message" class="message" role="status" hidden></p>
+            <details id="details" class="panel" open>
+              <summary class="panel-heading details-heading">Сведения о партии</summary>
               <form id="metadata" class="game-details" autocomplete="off">
                 <label>Белые <input name="White"><small data-error="White" hidden></small></label>
                 <label>Чёрные <input name="Black"><small data-error="Black" hidden></small></label>
@@ -189,17 +227,7 @@
                   <small data-error="Result" hidden></small>
                 </label>
               </form>
-            </section>
-            <p id="unsupported-message" class="message" hidden></p>
-            <div id="editor-actions" class="editor-actions">
-              <button type="submit" form="metadata" class="primary-link" id="save-game">Сохранить</button>
-              <button type="button" id="flip-board">Перевернуть доску</button>
-              <button type="button" id="view-pgn">Просмотр PGN</button>
-              <button type="button" id="export-pgn">Экспорт PGN</button>
-              <button type="button" data-import>Импорт PGN</button>
-              <button type="button" id="delete-game" class="danger-button">Удалить</button>
-            </div>
-            <p id="editor-message" class="message" role="status" hidden></p>
+            </details>
           </div>
         </div>
       </section>

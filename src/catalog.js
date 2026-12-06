@@ -17,9 +17,10 @@ function gameRow(game) {
   return item;
 }
 
-export function createCatalog(screen) {
+export function createCatalog(screen, onTotal) {
   const search = screen.querySelector('#search-form');
-  const input = screen.querySelector('#player');
+  const clear = screen.querySelector('#clear-search');
+  const searchedTotal = screen.querySelector('#search-total');
   const message = screen.querySelector('#catalog-message');
   const columns = screen.querySelector('#catalog-columns');
   const games = screen.querySelector('#games');
@@ -27,13 +28,18 @@ export function createCatalog(screen) {
   const previous = screen.querySelector('#previous-page');
   const next = screen.querySelector('#next-page');
   const pageCount = screen.querySelector('#page-count');
-  let player = '';
+  let filters = {};
   let page = 1;
   let revision = 0;
 
   async function load() {
     const current = ++revision;
-    input.value = player;
+    for (const field of search.querySelectorAll('[name]')) {
+      field.value = filters[field.name] ?? '';
+    }
+    const filtered = Object.keys(filters).length > 0;
+    clear.hidden = !filtered;
+    searchedTotal.hidden = true;
     pagination.hidden = true;
     columns.hidden = true;
     games.replaceChildren();
@@ -42,9 +48,12 @@ export function createCatalog(screen) {
     message.textContent = 'Загрузка партий…';
 
     try {
-      const result = await listGames(player, page);
+      const result = await listGames(filters, page);
       if (current !== revision) {
         return;
+      }
+      if (!filtered) {
+        onTotal(result.total);
       }
       const pages = Math.max(1, Math.ceil(result.total / result.limit));
       if (page > pages) {
@@ -53,8 +62,12 @@ export function createCatalog(screen) {
         return;
       }
       if (result.total === 0) {
-        message.textContent = player ? 'По этому запросу партий нет.' : 'В базе пока нет партий.';
+        message.textContent = filtered ? 'По этому запросу партий нет.' : 'В базе пока нет партий.';
         return;
+      }
+      if (filtered) {
+        searchedTotal.textContent = `Найдено: ${result.total.toLocaleString('ru-RU')}`;
+        searchedTotal.hidden = false;
       }
       games.replaceChildren(...result.items.map(gameRow));
       columns.hidden = false;
@@ -75,11 +88,23 @@ export function createCatalog(screen) {
     }
   }
 
-  search.addEventListener('submit', (event) => {
-    event.preventDefault();
-    player = input.value.trim();
+  function applyFilters() {
+    filters = Object.fromEntries([...new FormData(search)].flatMap(([name, value]) => {
+      const trimmed = value.trim();
+      return trimmed ? [[name, trimmed]] : [];
+    }));
     page = 1;
     load();
+  }
+
+  search.addEventListener('submit', (event) => {
+    event.preventDefault();
+    applyFilters();
+  });
+  clear.addEventListener('click', () => {
+    search.reset();
+    applyFilters();
+    search.elements.player.focus();
   });
   previous.addEventListener('click', () => {
     page -= 1;
@@ -90,5 +115,11 @@ export function createCatalog(screen) {
     load();
   });
 
-  return { load };
+  return {
+    load,
+    close() {
+      revision += 1;
+    },
+    isFiltered: () => Object.keys(filters).length > 0,
+  };
 }

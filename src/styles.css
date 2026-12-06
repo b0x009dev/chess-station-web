@@ -57,7 +57,7 @@ a {
   text-decoration: none;
 }
 
-:where(a, button, input, select, pre):focus-visible {
+:where(a, button, input, select, summary, pre):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -171,6 +171,21 @@ body:has(#editor:not([hidden])) .shell {
   letter-spacing: -0.035em;
 }
 
+.wordmark-labels {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  white-space: nowrap;
+}
+
+.catalog-total {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.15;
+}
+
 .wordmark-icon {
   inline-size: 1.25rem;
   block-size: 1.25rem;
@@ -221,14 +236,36 @@ body:has(#editor:not([hidden])) .shell {
 .editor-layout {
   display: grid;
   grid-template-columns: var(--details-width) minmax(0, 1fr) var(--moves-width);
-  grid-template-areas: "details board moves";
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "heading board moves" "details board moves";
   align-items: start;
-  gap: var(--column-gap);
+  gap: 0.75rem var(--column-gap);
 }
 
 .game-sidebar {
   grid-area: details;
   min-inline-size: 0;
+}
+
+.game-heading {
+  display: grid;
+  grid-area: heading;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.editor-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 670;
+  line-height: 1.25;
+}
+
+.game-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
 }
 
 .board-frame {
@@ -868,6 +905,44 @@ body:has(#editor:not([hidden])) .shell {
   padding: 0.8rem;
 }
 
+#details {
+  margin-block-start: 0.75rem;
+}
+
+.details-heading,
+.advanced-search summary {
+  display: flex;
+  min-block-size: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+:is(.details-heading, .advanced-search summary)::-webkit-details-marker {
+  display: none;
+}
+
+:is(.details-heading, .advanced-search summary)::after {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  flex: none;
+  margin-inline-end: 0.15rem;
+  border: solid var(--muted);
+  border-width: 0 1px 1px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+details[open] > :is(.details-heading, .advanced-search summary)::after {
+  transform: rotate(225deg);
+}
+
+#details:not([open]) > .details-heading {
+  border-block-end: 0;
+}
+
 .game-details label {
   display: grid;
   gap: 0.25rem;
@@ -893,7 +968,6 @@ body:has(#editor:not([hidden])) .shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.5rem;
-  margin-block-start: 0.75rem;
 }
 
 .editor-actions button {
@@ -914,6 +988,10 @@ body:has(#editor:not([hidden])) .shell {
 .editor-layout:has(.board-frame[hidden]) {
   display: block;
   max-inline-size: 32rem;
+}
+
+.editor-layout:has(.board-frame[hidden]) .game-heading {
+  margin-block-end: 0.75rem;
 }
 
 .message {
@@ -980,8 +1058,44 @@ body:has(#editor:not([hidden])) .shell {
   font-size: 0.875rem;
 }
 
-.search-form input {
-  flex: 1;
+.search-controls {
+  flex-wrap: wrap;
+}
+
+.search-controls input {
+  flex: 1 1 8rem;
+}
+
+.advanced-search {
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--panel);
+}
+
+.advanced-search summary {
+  padding-inline: 0.75rem;
+  border-radius: inherit;
+  font-size: 0.875rem;
+}
+
+.search-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+}
+
+.search-filters label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.search-total {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  border-block-end: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .games {
@@ -1084,7 +1198,8 @@ dialog pre {
 
   .editor-layout {
     grid-template-columns: minmax(0, 1fr) var(--moves-width);
-    grid-template-areas: "board moves" "details moves";
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "heading moves" "board moves" "details moves";
   }
 }
 
@@ -1124,7 +1239,8 @@ dialog pre {
 @media (max-width: 42rem) {
   .editor-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "board" "moves" "details";
+    grid-template-rows: auto;
+    grid-template-areas: "heading" "board" "moves" "details";
   }
 
   .board-frame {
@@ -1139,6 +1255,10 @@ dialog pre {
 }
 
 @media (max-width: 40rem) {
+  .search-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   #catalog-columns {
     display: none;
   }
@@ -1170,6 +1290,11 @@ dialog pre {
 }
 
 @media (max-width: 25rem) {
+  .wordmark-labels {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
   .catalog-heading .actions {
     gap: 0.35rem;
   }

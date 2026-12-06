@@ -1,4 +1,4 @@
-import { getGame } from './api.js';
+import { getGame, listGames } from './api.js';
 import { createCatalog } from './catalog.js';
 import { createEditor } from './editor.js';
 import { readPgnFile } from './pgn.js';
@@ -13,14 +13,24 @@ const retry = document.querySelector('#retry-game');
 const pgnFile = document.querySelector('#pgn-file');
 const importMessage = document.querySelector('#import-message');
 const soundToggle = document.querySelector('#sound-toggle');
-const catalog = createCatalog(catalogScreen);
+const catalogTotal = document.querySelector('#catalog-total');
+const plurals = new Intl.PluralRules('ru-RU');
+const countLabels = { one: 'партия', few: 'партии', many: 'партий', other: 'партий' };
+let countRevision = 0;
+const catalog = createCatalog(catalogScreen, showCatalogTotal);
 const editor = createEditor(editorScreen, {
-  onSave(id) {
+  onSave(id, created) {
     currentHash = `#/game/${id}`;
     history.replaceState({ entry }, '', currentHash);
+    if (created) {
+      refreshCatalogTotal();
+    }
   },
   onDelete() {
     navigate('#/');
+    if (catalog.isFiltered()) {
+      refreshCatalogTotal();
+    }
   },
 });
 
@@ -28,6 +38,24 @@ let entry = history.state?.entry ?? 0;
 let currentHash = window.location.hash;
 let revision = 0;
 history.replaceState({ entry }, '');
+
+function showCatalogTotal(total) {
+  countRevision += 1;
+  catalogTotal.textContent = `${total.toLocaleString('ru-RU')} ${countLabels[plurals.select(total)]}`;
+  catalogTotal.hidden = false;
+}
+
+async function refreshCatalogTotal() {
+  const current = ++countRevision;
+  try {
+    const { total } = await listGames({}, 1, 1);
+    if (current === countRevision) {
+      showCatalogTotal(total);
+    }
+  } catch {
+    return;
+  }
+}
 
 function display(screen) {
   for (const section of [catalogScreen, editorScreen, messageScreen]) {
@@ -51,6 +79,10 @@ async function showRoute(draft) {
     display(catalogScreen);
     catalog.load();
     return;
+  }
+  catalog.close();
+  if (catalogTotal.hidden) {
+    refreshCatalogTotal();
   }
   if (currentHash === '#/new') {
     display(editorScreen);
