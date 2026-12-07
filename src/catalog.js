@@ -13,10 +13,6 @@ const filterLabels = {
   result: 'Результат',
 };
 
-function defaultDirection(field) {
-  return field === 'added' || field === 'date' ? 'desc' : 'asc';
-}
-
 function oppositeDirection(direction) {
   return direction === 'asc' ? 'desc' : 'asc';
 }
@@ -50,7 +46,7 @@ export function createCatalog(screen, onTotal) {
   const autocompletes = Array.from(search.querySelectorAll('[data-suggestions]'), createAutocomplete);
   const sortField = screen.querySelector('#game-sort');
   const sortDirection = screen.querySelector('#sort-direction');
-  const sortColumns = screen.querySelectorAll('[data-sort-field]');
+  const sortByDate = screen.querySelector('#sort-by-date');
   const searchedTotal = screen.querySelector('#search-total');
   const results = screen.querySelector('#catalog-results');
   const yearError = screen.querySelector('#year-error');
@@ -62,7 +58,7 @@ export function createCatalog(screen, onTotal) {
   const next = screen.querySelector('#next-page');
   const pageCount = screen.querySelector('#page-count');
   let filters = {};
-  let direction = defaultDirection(sortField.value);
+  let direction = 'desc';
   let page = 1;
   let pending;
   let sortTimer;
@@ -153,18 +149,15 @@ export function createCatalog(screen, onTotal) {
     sortDirection.dataset.direction = direction;
     sortDirection.title = `Сортировать ${directionLabels[reverse]}`;
     sortDirection.setAttribute('aria-label', `Порядок ${directionLabels[direction]}. ${sortDirection.title}`);
-    for (const column of sortColumns) {
-      const field = column.dataset.sortField;
-      const active = sortField.value === field;
-      const next = active ? reverse : defaultDirection(field);
-      const current = active ? `, ${directionLabels[direction]}` : '';
-      if (active) {
-        column.dataset.direction = direction;
-      } else {
-        delete column.dataset.direction;
-      }
-      column.setAttribute('aria-label', `${column.textContent}${current}. Сортировать ${directionLabels[next]}`);
+    const active = sortField.value === 'date';
+    const next = active ? reverse : 'desc';
+    const current = active ? `, ${directionLabels[direction]}` : '';
+    if (active) {
+      sortByDate.dataset.direction = direction;
+    } else {
+      delete sortByDate.dataset.direction;
     }
+    sortByDate.setAttribute('aria-label', `${sortByDate.textContent}${current}. Сортировать ${directionLabels[next]}`);
   }
 
   function changeSort(field, order) {
@@ -303,14 +296,11 @@ export function createCatalog(screen, onTotal) {
     if (changed || page !== 1 || pending) searchFromStart();
     else autocompletes.forEach((close) => close());
   });
-  sortField.addEventListener('change', () => changeSort(sortField.value, defaultDirection(sortField.value)));
+  sortField.addEventListener('change', () => changeSort(sortField.value, 'desc'));
   sortDirection.addEventListener('click', () => changeSort(sortField.value, oppositeDirection(direction)));
-  for (const column of sortColumns) {
-    column.addEventListener('click', () => {
-      const field = column.dataset.sortField;
-      changeSort(field, field === sortField.value ? oppositeDirection(direction) : defaultDirection(field));
-    });
-  }
+  sortByDate.addEventListener('click', () => {
+    changeSort('date', sortField.value === 'date' ? oppositeDirection(direction) : 'desc');
+  });
   previous.addEventListener('click', () => {
     if (!pending && sortTimer === undefined) load(page - 1, true);
   });
