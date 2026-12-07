@@ -294,9 +294,14 @@ export function createCatalog(screen, onTotal) {
   for (const year of yearInputs) year.addEventListener('input', () => showYearError());
   clear.addEventListener('click', () => {
     search.reset();
-    search.elements.player.focus();
     syncSelect(search.elements.result);
-    applyFilters();
+    showYearError();
+    const changed = Object.keys(filters).length > 0;
+    filters = {};
+    expandedConditions = false;
+    search.elements.player.focus();
+    if (changed || page !== 1 || pending) searchFromStart();
+    else autocompletes.forEach((close) => close());
   });
   sortField.addEventListener('change', () => changeSort(sortField.value, defaultDirection(sortField.value)));
   sortDirection.addEventListener('click', () => changeSort(sortField.value, oppositeDirection(direction)));
