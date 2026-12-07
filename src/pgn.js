@@ -14,7 +14,29 @@ export const editableTags = ['White', 'Black', 'Event', 'Date', 'Result'];
 const results = ['1-0', '0-1', '1/2-1/2', '*'];
 const tagPattern = /^\[[ \t]*([A-Za-z]+)[ \t]+"([^"\\\p{Cc}]+)"[ \t]*\](?=$|\s|\[)/u;
 const datePattern = /^(?:[0-9]{4}|\?{4})\.(?:[0-9]{2}|\?{2})\.(?:[0-9]{2}|\?{2})$/;
+const earliestYear = 1400;
 const maxPgnBytes = 128 * 1024;
+
+function pgnDateError(value, checkCalendar) {
+  if (!datePattern.test(value)) return 'Укажите дату в формате ГГГГ.ММ.ДД.';
+  if (!checkCalendar) return '';
+
+  const [yearText, monthText, dayText] = value.split('.');
+  const year = yearText === '????' ? null : Number(yearText);
+  const month = monthText === '??' ? null : Number(monthText);
+  const day = dayText === '??' ? null : Number(dayText);
+  const currentYear = new Date().getUTCFullYear();
+
+  if (year !== null && (year < earliestYear || year > currentYear)) {
+    return `Укажите год от ${earliestYear} до ${currentYear} или ???? для неизвестного года.`;
+  }
+  if (month !== null && (month < 1 || month > 12)) return 'Укажите месяц от 01 до 12 или ??.';
+
+  const lastDay = month === null ? 31 : new Date(Date.UTC(year ?? 2000, month, 0)).getUTCDate();
+  if (day !== null && (day < 1 || day > lastDay)) return 'Укажите допустимый день месяца или ??.';
+
+  return '';
+}
 
 function validateSize(bytes, limit = maxPgnBytes) {
   if (bytes > limit) {
@@ -22,12 +44,12 @@ function validateSize(bytes, limit = maxPgnBytes) {
   }
 }
 
-function validateTag(name, value) {
+function validateTag(name, value, checkCalendar = false) {
   let message = '';
   if (!value.trim() || !value.isWellFormed() || /["\\\p{Cc}]/u.test(value)) {
     message = 'Значение содержит недопустимые символы или пусто.';
-  } else if (name === 'Date' && !datePattern.test(value)) {
-    message = 'Введите дату в формате ГГГГ.ММ.ДД.';
+  } else if (name === 'Date') {
+    message = pgnDateError(value, checkCalendar);
   } else if (name === 'Result' && !results.includes(value)) {
     message = 'Выберите допустимый результат.';
   } else if (['White', 'Black', 'Event'].includes(name) && Array.from(value).length > 255) {
@@ -96,7 +118,9 @@ export async function readPgnFile(file) {
   } catch {
     throw new Error('Не удалось прочитать PGN-файл в кодировке UTF-8.');
   }
-  return readPgn(pgn);
+  const game = readPgn(pgn);
+  validateTag('Date', game.tags.get('Date') ?? defaultTags.Date, true);
+  return game;
 }
 
 export function gameFields(tags) {
@@ -111,7 +135,7 @@ export function writePgn(tags, history, fields) {
   for (const name of editableTags) {
     const value = fields[name];
     const tag = value.trim() ? value : defaultTags[name];
-    validateTag(name, tag);
+    validateTag(name, tag, true);
     headers.set(name, tag);
   }
 

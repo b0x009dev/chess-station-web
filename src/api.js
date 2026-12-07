@@ -31,6 +31,12 @@ async function request(path, { method = 'GET', body, timeout = 15000, signal } =
       throw new Error('Операция не выполнена. Попробуйте ещё раз.');
     }
     const details = Array.isArray(data.details) ? data.details : [];
+    const dateError = details.find(({ field }) => field === 'Date');
+    if (dateError) {
+      const error = new Error(dateError.message);
+      error.field = 'Date';
+      throw error;
+    }
     const messages = details.map(({ field, message }) => `${field} – ${message}`);
     throw new Error([data.message, ...messages].join('\n'));
   }
