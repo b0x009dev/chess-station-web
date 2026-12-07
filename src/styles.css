@@ -1919,12 +1919,32 @@ dialog pre {
   }
 }
 
-@media (max-width: 25rem) {
+@media (max-width: 33rem) {
+  .wordmark,
+  .wordmark-labels {
+    min-inline-size: 0;
+  }
+
+  .wordmark-icon,
+  .header-actions {
+    flex: none;
+  }
+
   .wordmark-labels {
     flex-direction: column;
     gap: 0.1rem;
   }
 
+  .catalog-total {
+    white-space: normal;
+  }
+
+  .header-actions .nav-link {
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (max-width: 25rem) {
   .catalog-heading .actions {
     gap: 0.35rem;
   }

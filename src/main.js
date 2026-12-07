@@ -44,7 +44,7 @@ history.replaceState({ entry }, '');
 
 function showCatalogTotal(total) {
   countRevision += 1;
-  catalogTotal.textContent = `${total.toLocaleString('ru-RU')} ${countLabels[plurals.select(total)]}`;
+  catalogTotal.textContent = `В тестовой базе: ${total.toLocaleString('ru-RU')} ${countLabels[plurals.select(total)]}`;
   catalogTotal.hidden = false;
 }
 
