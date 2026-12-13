@@ -54,8 +54,8 @@ export async function listSuggestions(field, q, signal) {
   return items;
 }
 
-export function getGame(id) {
-  return request(`/${id}`);
+export function getGame(id, signal) {
+  return request(`/${id}`, { signal });
 }
 
 export function saveGame(id, pgn) {

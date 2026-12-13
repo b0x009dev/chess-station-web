@@ -3,6 +3,8 @@ const variation = /^info depth (\d+)\b.*\bmultipv (\d+) score (cp|mate) (-?\d+) 
 
 export function createEngine({ onLine, onFinish, onError }) {
   const worker = new Worker(engineUrl);
+  const listeners = new AbortController();
+  const { signal } = listeners;
   let ready = false;
   let requested = null;
   let active = null;
@@ -18,6 +20,7 @@ export function createEngine({ onLine, onFinish, onError }) {
 
   function close() {
     clearTimeout(timeout);
+    listeners.abort();
     worker.terminate();
   }
 
@@ -83,10 +86,15 @@ export function createEngine({ onLine, onFinish, onError }) {
     for (const line of String(data).split('\n')) {
       receive(line.trim());
     }
-  });
-  worker.addEventListener('error', fail);
-  worker.addEventListener('messageerror', fail);
-  send('uci');
+  }, { signal });
+  worker.addEventListener('error', fail, { signal });
+  worker.addEventListener('messageerror', fail, { signal });
+  try {
+    send('uci');
+  } catch (error) {
+    close();
+    throw error;
+  }
 
   return {
     search(request) {
