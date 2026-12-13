@@ -1,4 +1,4 @@
-export function placePopup(element, anchor, maxWidth = Infinity) {
+export function placePopup(element, anchor, maxWidth = Infinity, minWidth = 0) {
   const viewport = window.visualViewport;
   const box = anchor.getBoundingClientRect();
   const x = viewport?.offsetLeft ?? 0;
@@ -13,9 +13,10 @@ export function placePopup(element, anchor, maxWidth = Infinity) {
   element.style.visibility = '';
   const below = y + height - box.bottom - 2 * gap;
   const above = box.top - y - 2 * gap;
-  const popupWidth = Math.min(box.width, width - 2 * gap, maxWidth);
+  const popupWidth = Math.min(Math.max(box.width, minWidth), width - 2 * gap, maxWidth);
+  const left = minWidth ? box.right - popupWidth : box.left;
   element.style.width = `${popupWidth}px`;
-  element.style.left = `${Math.max(x + gap, Math.min(box.left, x + width - gap - popupWidth))}px`;
+  element.style.left = `${Math.max(x + gap, Math.min(left, x + width - gap - popupWidth))}px`;
   const list = element.querySelector('[role="listbox"]');
   const upwards = below < Math.max(element.scrollHeight, list?.scrollHeight ?? 0) + 2 && above > below;
   element.style.setProperty('--popup-space', `${Math.max(0, upwards ? above : below)}px`);

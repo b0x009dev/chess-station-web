@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PieceSetContext } from './themes.js';
 
 const files = [...'abcdefgh'];
 const pieceNames = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' };
@@ -11,8 +12,9 @@ function pieceLabel(color, type, square) {
 }
 
 export function Piece({ color, type, square, className = 'piece', style }) {
+  const pieceSet = useContext(PieceSetContext);
   const name = color + type.toUpperCase();
-  return <img className={className} style={style} src={import.meta.env.BASE_URL + 'pieces/staunty/' + name + '.svg'}
+  return <img className={className} style={style} src={import.meta.env.BASE_URL + 'pieces/' + pieceSet + '/' + name + '.svg'}
     alt={pieceLabel(color, type, square)} draggable={false} />;
 }
 

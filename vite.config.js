@@ -4,14 +4,23 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { defineConfig, loadEnv } from 'vite';
 import { Layout } from './src/layout.jsx';
+import { themes, themeStorageKey } from './src/themes.js';
 
 const base = '/chess-station/';
 const initialLayout = renderToString(createElement(Layout));
+const themeIds = JSON.stringify(themes.map(({ id }) => id));
+const themeScript = `try {
+  const theme = localStorage.getItem(${JSON.stringify(themeStorageKey)});
+  if (${themeIds}.includes(theme)) document.documentElement.dataset.theme = theme;
+} catch {}`;
 
 const staticHeader = {
   name: 'chess-station-layout',
   transformIndexHtml(html) {
-    return html.replace('<div id="root"></div>', `<div id="root">${initialLayout}</div>`);
+    return {
+      html: html.replace('<div id="root"></div>', `<div id="root">${initialLayout}</div>`),
+      tags: [{ tag: 'script', children: themeScript, injectTo: 'head-prepend' }],
+    };
   },
 };
 

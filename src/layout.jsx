@@ -1,9 +1,9 @@
 import { SiteHeader } from './site-header.jsx';
 
-export function Layout({ children, total, soundEnabled, onSound, onFollow }) {
+export function Layout({ children, ...header }) {
   return (
     <>
-      <SiteHeader total={total} soundEnabled={soundEnabled} onSound={onSound} onFollow={onFollow} />
+      <SiteHeader {...header} />
       <main className="shell workspace">{children}</main>
     </>
   );

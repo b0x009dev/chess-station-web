@@ -8,7 +8,7 @@ export function selectLabelFor(id) {
   return isEnhanced ? id + '-trigger' : id;
 }
 
-function usePopup(open, popup, anchor, maxWidth) {
+function usePopup(open, popup, anchor, maxWidth, minWidth) {
   useLayoutEffect(() => {
     if (!open) return;
     const element = popup.current;
@@ -17,7 +17,7 @@ function usePopup(open, popup, anchor, maxWidth) {
     const { signal } = controller;
     const place = (event) => {
       if (event?.type === 'scroll' && event.target instanceof Node && element.contains(event.target)) return;
-      placePopup(element, anchor.current, maxWidth);
+      placePopup(element, anchor.current, maxWidth, minWidth);
     };
 
     if (isEnhanced) element.showPopover();
@@ -30,10 +30,10 @@ function usePopup(open, popup, anchor, maxWidth) {
       controller.abort();
       if (isEnhanced && element.matches(':popover-open')) element.hidePopover();
     };
-  }, [open, popup, anchor, maxWidth]);
+  }, [open, popup, anchor, maxWidth, minWidth]);
 
   useLayoutEffect(() => {
-    if (open) placePopup(popup.current, anchor.current, maxWidth);
+    if (open) placePopup(popup.current, anchor.current, maxWidth, minWidth);
   });
 }
 
@@ -44,7 +44,7 @@ function useActiveOption(list, active) {
   }, [list, active]);
 }
 
-export function Select({ id, name, label, options, value, onChange, disabled, invalid, triggerRef }) {
+export function Select({ id, name, label, options, value, onChange, disabled, invalid, triggerRef, icon }) {
   const button = useRef(null);
   const list = useRef(null);
   const [active, setActive] = useState(null);
@@ -52,7 +52,7 @@ export function Select({ id, name, label, options, value, onChange, disabled, in
   const text = options[selected]?.[1] ?? '';
   const opened = active !== null && !disabled;
   const listId = id + '-options';
-  usePopup(opened, list, button);
+  usePopup(opened, list, button, undefined, icon ? 160 : undefined);
   useActiveOption(list, opened ? active : null);
 
   useEffect(() => {
@@ -91,17 +91,20 @@ export function Select({ id, name, label, options, value, onChange, disabled, in
   return (
     <>
       <select id={id} name={name} hidden={isEnhanced} value={value} onChange={(event) => onChange(event.target.value)}
+        aria-label={icon ? label : undefined}
         disabled={disabled} aria-invalid={invalid || undefined} ref={isEnhanced ? undefined : triggerRef}>
         {options.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
       </select>
+      {icon && !isEnhanced && <span className="select-icon-fallback" aria-hidden="true">{icon}</span>}
       {isEnhanced && (
         <>
-          <button type="button" className="select-trigger" id={selectLabelFor(id)} role="combobox"
+          <button type="button" className={icon ? 'select-trigger select-trigger-icon' : 'select-trigger'} id={selectLabelFor(id)} role="combobox"
+            title={icon ? label + ': ' + text : undefined}
             aria-label={label + ', ' + text} aria-invalid={Boolean(invalid)} disabled={disabled}
             aria-expanded={opened} aria-controls={listId} aria-activedescendant={opened ? listId + '-' + active : undefined}
             ref={(element) => { button.current = element; if (triggerRef) triggerRef.current = element; }}
             onClick={() => setActive(opened ? null : Math.max(0, selected))} onBlur={() => setActive(null)} onKeyDown={onKeyDown}>
-            <span>{text}</span>
+            {icon ?? <span>{text}</span>}
           </button>
           <ul id={listId} ref={list} className="suggestion-list select-options floating-popup" popover="manual"
             role="listbox" aria-label={label} onMouseDown={(event) => event.preventDefault()}>

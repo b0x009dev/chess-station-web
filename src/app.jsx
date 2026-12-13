@@ -5,6 +5,8 @@ import { Editor } from './editor.jsx';
 import { Layout } from './layout.jsx';
 import { pauseMoveSounds } from './move-sound.js';
 import { readPgnFile } from './pgn.js';
+import { ThemeSelector } from './theme-selector.jsx';
+import { getTheme, PieceSetContext, themeStorageKey } from './themes.js';
 
 const plurals = new Intl.PluralRules('ru-RU');
 const countLabels = { one: 'партия', few: 'партии', many: 'партий', other: 'партий' };
@@ -27,6 +29,7 @@ export function App() {
   const [openingEnabled, setOpeningEnabled] = useState(true);
   const [settings, setSettings] = useState(initialEngineSettings);
   const [tabSquare, setTabSquare] = useState('e2');
+  const [theme, setTheme] = useState(() => getTheme(document.documentElement.dataset.theme));
   const nav = useRef({ hash: '', entry: 0, key: 0, revision: 0 });
   const countRequest = useRef(null);
   const countInvalidated = useRef(false);
@@ -39,6 +42,17 @@ export function App() {
 
   function canLeave() {
     return !editor.current?.busy && (!editor.current?.dirty || window.confirm('Уйти без сохранения изменений?'));
+  }
+
+  function changeTheme(id) {
+    const next = getTheme(id);
+    document.documentElement.dataset.theme = next.id;
+    setTheme(next);
+    try {
+      localStorage.setItem(themeStorageKey, next.id);
+    } catch {
+      return;
+    }
   }
 
   function show(hash, draft, scroll) {
@@ -180,6 +194,7 @@ export function App() {
 
   return (
     <Layout total={totalText} soundEnabled={soundEnabled} onFollow={follow}
+      themeControl={route && <ThemeSelector value={theme.id} onChange={changeTheme} />}
       onSound={() => { if (soundEnabled) pauseMoveSounds(); setSoundEnabled(!soundEnabled); }}>
       {route && (
         <>
@@ -188,11 +203,13 @@ export function App() {
           <input ref={fileInput} id="pgn-file" type="file" accept=".pgn,application/x-chess-pgn" hidden onChange={importFile} />
           <Catalog visit={page === 'catalog' ? route : null} onTotal={reportCatalogTotal} onFollow={follow} onImport={() => fileInput.current.click()} />
           {showingEditor ? (
-            <Editor key={route.key} ref={editor} game={gameResponse?.game} draft={route.draft} soundEnabled={soundEnabled}
-              onSave={saved} onDelete={deleted} onImport={() => fileInput.current.click()}
-              importError={importError} onClearImportError={() => setImportError('')} engineEnabled={engineEnabled}
-              onEngineEnabled={setEngineEnabled} settings={settings} onSettings={setSettings} openingEnabled={openingEnabled}
-              onOpeningEnabled={setOpeningEnabled} tabSquare={tabSquare} onTabSquare={setTabSquare} />
+            <PieceSetContext value={theme.pieceSet}>
+              <Editor key={route.key} ref={editor} game={gameResponse?.game} draft={route.draft} soundEnabled={soundEnabled}
+                onSave={saved} onDelete={deleted} onImport={() => fileInput.current.click()}
+                importError={importError} onClearImportError={() => setImportError('')} engineEnabled={engineEnabled}
+                onEngineEnabled={setEngineEnabled} settings={settings} onSettings={setSettings} openingEnabled={openingEnabled}
+                onOpeningEnabled={setOpeningEnabled} tabSquare={tabSquare} onTabSquare={setTabSquare} />
+            </PieceSetContext>
           ) : page !== 'catalog' && (
             <section id="not-found">
               <h1 id="route-title" className="page-title">{routeTitle}</h1>
