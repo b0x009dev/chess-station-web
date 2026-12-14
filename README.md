@@ -4,10 +4,13 @@ ChessStation is a chess database and analysis system for studying games and posi
 
 Version 1 supports the study and editing of individual games. Search the demo catalog of approximately 4.7 million games, replay a game from its initial position, analyze the position on the board, and edit the main line. The editor imports and exports PGN. The interface uses standard English chess terminology.
 
+The ChessStation API repository is available at the following address:
+
+[https://github.com/b0x009dev/chess-station-api](https://github.com/b0x009dev/chess-station-api)
+
 ## Demo
 
-- [ChessStation](http://201.34.159.85/chess-station/)
-- [ChessStation API repository](https://github.com/b0x009dev/chess-station-api)
+[ChessStation](http://201.34.159.85/chess-station/)
 
 The demo includes player and event autocomplete, combined filters, date sorting, and a responsive board. Deep Patina is the default theme. The browser remembers the selected theme, Deep Patina or Walnut Dusk.
 
@@ -162,7 +165,7 @@ Serve the contents of `dist/` at `/chess-station/`. The build uses this base pat
 
 Nginx serves the deployed client from `/var/www/chess-station`. The client uses the same origin for requests to `/chess-station/api/v1`, which Nginx forwards to Express. The API host supplies the database settings.
 
-Upload the assets before replacing `index.html` so the new page can load every file it references. Keep the previous HTML entry point and its assets for rollback. The demo host serves [Notes](http://201.34.159.85/notes/) through separate routes.
+Upload the assets before replacing `index.html` so the new page can load every file it references. Keep the previous HTML entry point and its assets for rollback.
 
 ## Verification
 
