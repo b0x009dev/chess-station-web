@@ -6,7 +6,7 @@ async function readVolume(volume) {
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) {
-    throw new Error('Справочник недоступен');
+    throw new Error('Opening database unavailable');
   }
   return response.text();
 }
@@ -17,13 +17,13 @@ function buildIndex(tables) {
   for (const table of tables) {
     const [header, ...rows] = table.trimEnd().split(/\r?\n/);
     if (header !== 'eco\tname\tpgn' || !rows.length) {
-      throw new Error('Некорректный формат справочника');
+      throw new Error('Invalid opening database format');
     }
 
     for (const row of rows) {
       const [, name, pgn] = row.split('\t');
       if (!name || !pgn) {
-        throw new Error('Некорректная запись справочника');
+        throw new Error('Invalid opening database entry');
       }
       const moves = pgn.replace(/\d+\.\s*/g, '').trim();
       names.set(moves, name);

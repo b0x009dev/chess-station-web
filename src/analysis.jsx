@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Select, selectLabelFor } from './controls.jsx';
 
 const settingFields = [
-  ['time', 'Время поиска', [['1000','1 с'],['3000','3 с'],['8000','8 с'],['15000','15 с']]],
-  ['variations', 'Вариантов', [['1','1'],['2','2'],['3','3'],['4','4'],['5','5']]],
-  ['memory', 'Память', [['16','16 МБ'],['32','32 МБ'],['64','64 МБ']]],
+  ['time', 'Search time', [['1000', '1 s'], ['3000', '3 s'], ['8000', '8 s'], ['15000', '15 s']]],
+  ['variations', 'Lines', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']]],
+  ['memory', 'Hash size', [['16', '16 MB'], ['32', '32 MB'], ['64', '64 MB']]],
 ];
 
 function evaluation(line) {
@@ -62,12 +62,12 @@ export function EvaluationGauge({ enabled, analysis, result, flipped }) {
 }
 
 function analysisStatus(position, analysis) {
-  if (analysis.failed) return 'Движок недоступен';
-  if (position?.result) return position.result === '1/2-1/2' ? 'Пат' : 'Мат';
-  if (analysis.paused) return 'Пауза';
-  if (analysis.analyzingThreat) return position.turn === 'w' ? 'Угроза чёрных' : 'Угроза белых';
-  if (analysis.threat && position?.checked) return 'Угроза недоступна при шахе';
-  if (position && !analysis.working && !analysis.shown.length) return 'Оценка недоступна';
+  if (analysis.failed) return 'Engine unavailable';
+  if (position?.result) return position.result === '1/2-1/2' ? 'Stalemate' : 'Checkmate';
+  if (analysis.paused) return 'Analysis paused';
+  if (analysis.analyzingThreat) return position.turn === 'w' ? 'Black’s threat' : 'White’s threat';
+  if (analysis.threat && position?.checked) return 'Threat analysis unavailable in check';
+  if (position && !analysis.working && !analysis.shown.length) return 'Evaluation unavailable';
   return 'Stockfish 19 Lite';
 }
 
@@ -78,11 +78,11 @@ export function AnalysisPanel({ enabled, onEnabled, position, analysis, settings
   const result = position?.result;
   const score = result ? (result === '1/2-1/2' ? '0.0' : '#') : line ? evaluation(line) : '–';
   const canDeepen = Boolean(!analysis.failed && position && !result);
-  const action = analysis.deep ? 'Приостановить анализ' : 'Анализировать глубже';
-  const expandLabel = expanded ? 'Свернуть варианты' : 'Развернуть варианты';
+  const action = analysis.deep ? 'Pause analysis' : 'Analyze deeper';
+  const expandLabel = expanded ? 'Collapse lines' : 'Expand lines';
 
   return (
-    <section id="analysis" className="analysis-panel" aria-label="Анализ позиции">
+    <section id="analysis" className="analysis-panel" aria-label="Engine analysis">
       <div className="panel-toggle-header">
         <label className="panel-toggle">
           <input id="engine-toggle" type="checkbox" aria-controls="analysis-body" checked={enabled}
@@ -90,9 +90,9 @@ export function AnalysisPanel({ enabled, onEnabled, position, analysis, settings
               if (!event.target.checked) analysis.reset();
               onEnabled(event.target.checked);
             }} />
-          <span>Анализ</span>
+          <span>Analysis</span>
         </label>
-        <button id="engine-settings-button" className="analysis-icon" type="button" aria-label="Настройки движка" title="Настройки движка"
+        <button id="engine-settings-button" className="analysis-icon" type="button" aria-label="Engine settings" title="Engine settings"
           aria-expanded={settingsOpen} aria-controls="engine-settings" onClick={() => setSettingsOpen(!settingsOpen)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 3v6m6 0v6m-8 0v6" /></svg>
         </button>
@@ -100,13 +100,13 @@ export function AnalysisPanel({ enabled, onEnabled, position, analysis, settings
       <div id="analysis-body" hidden={!enabled || !position}>
         <div className="analysis-summary">
           <span id="engine-score" className={analysis.shownThreat ? 'analysis-score threat-score' : 'analysis-score'}
-            aria-label={'Оценка позиции ' + score}>{score}</span>
+            aria-label={'Evaluation: ' + score}>{score}</span>
           <div className="analysis-info">
             <span id="engine-status">{analysisStatus(position, analysis)}</span>
-            <span id="engine-depth" hidden={!line}>{line && 'Глубина ' + line.depth}</span>
+            <span id="engine-depth" hidden={!line}>{line && 'Depth ' + line.depth}</span>
           </div>
-          <button id="engine-threat" className="analysis-icon" type="button" aria-label="Показать ответную угрозу"
-            title="Показать ответную угрозу" aria-pressed={analysis.threat} disabled={!canDeepen || position.checked} onClick={analysis.toggleThreat}>
+          <button id="engine-threat" className="analysis-icon" type="button" aria-label="Show threat"
+            title="Show threat" aria-pressed={analysis.threat} disabled={!canDeepen || position.checked} onClick={analysis.toggleThreat}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 3v3m0 12v3M3 12h3m12 0h3" /><circle cx="12" cy="12" r="1" /></svg>
           </button>
           <button id="engine-deeper" className={analysis.deep ? 'analysis-icon is-active' : 'analysis-icon'} type="button"

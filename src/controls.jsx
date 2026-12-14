@@ -8,7 +8,13 @@ export function selectLabelFor(id) {
   return isEnhanced ? id + '-trigger' : id;
 }
 
-function usePopup(open, popup, anchor, maxWidth, minWidth) {
+function positionPopup(element, anchor, maxWidth, minWidth, compactAnchor) {
+  const target = compactAnchor?.current && matchMedia('(max-width: 40rem)').matches
+    ? compactAnchor.current : anchor.current;
+  if (target) placePopup(element, target, maxWidth, minWidth);
+}
+
+function usePopup(open, popup, anchor, maxWidth, minWidth, compactAnchor) {
   useLayoutEffect(() => {
     if (!open) return;
     const element = popup.current;
@@ -17,7 +23,7 @@ function usePopup(open, popup, anchor, maxWidth, minWidth) {
     const { signal } = controller;
     const place = (event) => {
       if (event?.type === 'scroll' && event.target instanceof Node && element.contains(event.target)) return;
-      placePopup(element, anchor.current, maxWidth, minWidth);
+      positionPopup(element, anchor, maxWidth, minWidth, compactAnchor);
     };
 
     if (isEnhanced) element.showPopover();
@@ -30,10 +36,10 @@ function usePopup(open, popup, anchor, maxWidth, minWidth) {
       controller.abort();
       if (isEnhanced && element.matches(':popover-open')) element.hidePopover();
     };
-  }, [open, popup, anchor, maxWidth, minWidth]);
+  }, [open, popup, anchor, maxWidth, minWidth, compactAnchor]);
 
   useLayoutEffect(() => {
-    if (open) placePopup(popup.current, anchor.current, maxWidth, minWidth);
+    if (open) positionPopup(popup.current, anchor, maxWidth, minWidth, compactAnchor);
   });
 }
 
@@ -141,18 +147,8 @@ export function SearchField({ id, name, label, value, onChange, reset, quick = f
   const items = result?.items ?? [];
   const open = Boolean(result);
   const listId = id + '-suggestions';
-  const anchor = useRef(null);
 
-  useLayoutEffect(() => {
-    anchor.current = quick && matchMedia('(max-width: 40rem)').matches ? barRef.current : fieldAnchor.current;
-    function updateAnchor() {
-      anchor.current = quick && matchMedia('(max-width: 40rem)').matches ? barRef.current : fieldAnchor.current;
-    }
-    window.addEventListener('resize', updateAnchor);
-    return () => window.removeEventListener('resize', updateAnchor);
-  }, [quick, barRef]);
-
-  usePopup(open, popup, anchor, 576);
+  usePopup(open, popup, fieldAnchor, 576, undefined, quick ? barRef : undefined);
   useActiveOption(list, active);
   useLayoutEffect(() => {
     if (result?.items.length) list.current.scrollTop = 0;
@@ -162,12 +158,12 @@ export function SearchField({ id, name, label, value, onChange, reset, quick = f
     if (!query) return;
     const request = new AbortController();
     const timer = setTimeout(async () => {
-      setResponse({ query, items: [], message: 'Загрузка подсказок…' });
+      setResponse({ query, items: [], message: 'Loading suggestions…' });
       try {
         const items = await listSuggestions(name, query.prefix, request.signal);
-        if (!request.signal.aborted) setResponse({ query, items, message: items.length ? 'Подсказок: ' + items.length : 'Подсказок нет' });
+        if (!request.signal.aborted) setResponse({ query, items, message: items.length ? `${items.length} ${items.length === 1 ? 'suggestion' : 'suggestions'}` : 'No suggestions' });
       } catch {
-        if (!request.signal.aborted) setResponse({ query, items: [], message: 'Подсказки недоступны' });
+        if (!request.signal.aborted) setResponse({ query, items: [], message: 'Suggestions unavailable' });
       }
     }, 250);
     return () => { clearTimeout(timer); request.abort(); };
@@ -225,11 +221,11 @@ export function SearchField({ id, name, label, value, onChange, reset, quick = f
             if (event.nativeEvent.isComposing) close();
             else schedule(event.target.value);
           }} />
-        <button type="button" className="search-clear" aria-label={`Очистить поле «${label}»`} hidden={!value}
+        <button type="button" className="search-clear" aria-label={`Clear ${label.toLowerCase()}`} hidden={!value}
           onClick={(event) => { event.currentTarget.previousElementSibling.focus(); choose(''); }}>×</button>
       </div>
       <div ref={popup} className="suggestion-popup floating-popup" popover={isEnhanced ? 'manual' : undefined} hidden={!isEnhanced && !open}>
-        <ul ref={list} id={listId} className="suggestion-list" role="listbox" aria-label={`Подсказки для поля «${label}»`}
+        <ul ref={list} id={listId} className="suggestion-list" role="listbox" aria-label={`Suggestions for ${label.toLowerCase()}`}
           hidden={open && items.length === 0} onMouseDown={(event) => event.preventDefault()}>
           {items.map((item, index) => {
             const length = prefixLength(item, query.prefix);
@@ -247,8 +243,8 @@ export function SearchField({ id, name, label, value, onChange, reset, quick = f
 }
 
 export const results = [
-  ['*', 'Не определён'],
-  ['1-0', '1–0 · победа белых'],
-  ['0-1', '0–1 · победа чёрных'],
-  ['1/2-1/2', '½–½ · ничья'],
+  ['*', 'No result'],
+  ['1-0', '1–0 · White wins'],
+  ['0-1', '0–1 · Black wins'],
+  ['1/2-1/2', '½–½ · Draw'],
 ];

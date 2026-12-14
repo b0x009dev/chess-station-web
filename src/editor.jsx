@@ -7,7 +7,7 @@ import { results, Select, selectLabelFor } from './controls.jsx';
 import { playMoveSound } from './move-sound.js';
 import { editableTags, gameFields, readPgn, readPgnHeaders, writePgn } from './pgn.js';
 
-const metadata = [['White', 'Белые'], ['Black', 'Чёрные'], ['Event', 'Событие'], ['Date', 'Дата']];
+const metadata = ['White', 'Black', 'Event', 'Date'];
 function ending(chess) {
   if (chess.isCheckmate()) return chess.turn() === 'w' ? '0-1' : '1-0';
   return chess.isStalemate() ? '1/2-1/2' : null;
@@ -28,7 +28,7 @@ function openRecord(game, draft) {
     try {
       parsed = readPgn(game.pgn);
       if (parsed.tags.get('Result') !== game.result) {
-        throw new Error('Результат в PGN не совпадает с результатом, сохранённым в каталоге.');
+        throw new Error('The PGN result differs from the result stored in the database.');
       }
     } catch (error) {
       issue = error.message;
@@ -60,8 +60,7 @@ function GameHeading({ fields: { White, Black, Event, Date }, tags, id }) {
   const round = known(tags.get('Round'));
   const eventType = tags.get('EventType') ?? '';
   const match = /\bmatch\b|матч/iu.test(event) || /^match$/i.test(eventType);
-  const tournament = /\btournament\b|турнир/iu.test(event) || /^(?:swiss|tourn|tournament)$/i.test(eventType);
-  const roundLabel = match ? 'партия' : tournament ? 'тур' : '№';
+  const roundLabel = match ? 'Game' : 'Round';
   const eventAndRound = [event, round && roundLabel + '\u00a0' + round].filter(Boolean).join(', ');
   const year = /^\d{4}(?=\.|$)/.exec(Date)?.[0] ?? '';
   return (
@@ -69,7 +68,7 @@ function GameHeading({ fields: { White, Black, Event, Date }, tags, id }) {
       <h1 id="editor-title" className="editor-title">
         <span id="editor-white" hidden={!white}>{white}</span>
         <span id="editor-black" hidden={!black}>{black}</span>
-        <span id="editor-title-fallback" hidden={Boolean(white || black)}>{id === null ? 'Новая партия' : 'Партия №' + id}</span>
+        <span id="editor-title-fallback" hidden={Boolean(white || black)}>{id === null ? 'New game' : 'Game #' + id}</span>
       </h1>
       <p id="editor-event" hidden={!eventAndRound}>{eventAndRound}</p>
       <p id="editor-year" hidden={!year}>{year}</p>
@@ -89,18 +88,19 @@ function GameDetails({ fields, busy, error, onSubmit, onEdit, hidden }) {
   }, [error]);
   return (
     <details ref={details} id="details" className="panel" open hidden={hidden}>
-      <summary className="panel-heading details-heading">Сведения о партии</summary>
+      <summary className="panel-heading details-heading">Game details</summary>
       <form ref={form} id="metadata" className="game-details" autoComplete="off" onSubmit={onSubmit}>
-        {metadata.map(([name, label]) => (
-          <label key={name}>{label}{' '}
+        {metadata.map((name) => (
+          <label key={name}>{name}{' '}
             <input name={name} value={fields[name]} disabled={busy} aria-invalid={error?.field === name || undefined}
-              spellCheck={name === 'Date' ? false : undefined} placeholder={name === 'Date' ? 'ГГГГ.ММ.ДД' : undefined}
+              aria-describedby={error?.field === name ? 'metadata-error-' + name : undefined}
+              spellCheck={name === 'Date' ? false : undefined} placeholder={name === 'Date' ? 'YYYY.MM.DD' : undefined}
               onChange={(event) => onEdit(name, event.target.value)} />
-            <small data-error={name} hidden={error?.field !== name}>{error?.field === name ? error.message : ''}</small>
+            <small id={'metadata-error-' + name} data-error={name} hidden={error?.field !== name}>{error?.field === name ? error.message : ''}</small>
           </label>
         ))}
-        <label htmlFor={selectLabelFor('game-result')}>Результат
-          <Select name="Result" id="game-result" label="Результат" options={results} value={fields.Result}
+        <label htmlFor={selectLabelFor('game-result')}>Result
+          <Select name="Result" id="game-result" label="Result" options={results} value={fields.Result}
             invalid={error?.field === 'Result'} disabled={busy} onChange={(value) => onEdit('Result', value)} triggerRef={result} />
           <small data-error="Result" hidden={error?.field !== 'Result'}>{error?.field === 'Result' ? error.message : ''}</small>
         </label>
@@ -124,20 +124,20 @@ function EditorDialogs({ promotion, onPromotion, pgn, onClosePgn }) {
   return (
     <>
       <dialog ref={promotionDialog} id="promotion" aria-labelledby="promotion-title" onClose={(event) => onPromotion(event.currentTarget.returnValue)}>
-        <h2 id="promotion-title">Превращение пешки</h2>
+        <h2 id="promotion-title">Promote pawn to</h2>
         <form method="dialog">
           <div id="promotion-pieces" className="promotion-pieces">
             {promotion?.map((move) => (
               <button key={move.promotion} value={move.promotion}><Piece color={move.color} type={move.promotion} /></button>
             ))}
           </div>
-          <button value="cancel">Отмена</button>
+          <button value="cancel">Cancel</button>
         </form>
       </dialog>
       <dialog ref={pgnDialog} id="pgn-dialog" aria-labelledby="pgn-title" onClose={onClosePgn}>
         <div className="dialog-heading">
-          <h2 id="pgn-title">Запись PGN</h2>
-          <form method="dialog"><button>Закрыть</button></form>
+          <h2 id="pgn-title">PGN</h2>
+          <form method="dialog"><button>Close</button></form>
         </div>
         <pre id="pgn-text" tabIndex="0">{pgn}</pre>
       </dialog>
@@ -215,7 +215,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
       goTo(ply + 1);
       return;
     }
-    if (next && !window.confirm('Заменить все последующие ходы?')) return;
+    if (next && !window.confirm('Replace the rest of the game with this move?')) return;
 
     const outcome = ending(new Chess(move.after));
     const recalculate = outcome || (next && record.automatic);
@@ -297,7 +297,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
       const saved = { ...record, id: game.id, original: game.pgn, imported: false, fields: savedFields(game) };
       setRecord({ ...saved, baseline: snapshot(saved) });
       onSave(game.id, id === null);
-      setMessage({ text: 'Партия сохранена.' });
+      setMessage({ text: 'Game saved.' });
     } catch (error) {
       showError(error);
     } finally {
@@ -306,7 +306,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
   }
 
   async function remove() {
-    if (busy || id === null || !window.confirm('Удалить партию?')) return;
+    if (busy || id === null || !window.confirm('Delete this game?')) return;
     clearMessages();
     setBusy(true);
     try {
@@ -334,7 +334,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
               openingEnabled={openingEnabled} onOpeningEnabled={onOpeningEnabled} />
           )}
           <div className="game-sidebar">
-            <p id="unsupported-message" className="message" hidden={!issue}>{issue && 'Редактирование недоступно. ' + issue}</p>
+            <p id="unsupported-message" className="message" hidden={!issue}>{issue && 'This game cannot be edited. ' + issue}</p>
             <EditorActions busy={busy} issue={issue} id={id} dirty={dirty} onFlip={() => setFlipped(!flipped)}
               onView={viewPgn} onExport={exportPgn} onImport={onImport} onDelete={remove} />
             <p id="editor-message" className={notice?.failed ? 'message message-error' : 'message'} role="status"
@@ -350,24 +350,24 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
 
 function EditorActions({ busy, issue, id, dirty, onFlip, onView, onExport, onImport, onDelete }) {
   return (
-    <div id="editor-actions" className="editor-actions" role="group" aria-label="Действия с партией">
-      <button type="submit" form="metadata" className="primary-link" id="save-game" aria-label="Сохранить" title={busy ? 'Подождите…' : 'Сохранить'}
+    <div id="editor-actions" className="editor-actions" role="group" aria-label="Game actions">
+      <button type="submit" form="metadata" className="primary-link" id="save-game" aria-label="Save game" title={busy ? 'Please wait…' : 'Save game'}
           hidden={Boolean(issue)} disabled={busy || (id !== null && !dirty)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M7 3v6h10V3M7 21v-8h10v8" /></svg>
       </button>
-      <button type="button" id="flip-board" hidden={Boolean(issue)} disabled={busy} onClick={onFlip} aria-label="Перевернуть доску" title="Перевернуть доску">
+      <button type="button" id="flip-board" hidden={Boolean(issue)} disabled={busy} onClick={onFlip} aria-label="Flip board" title="Flip board">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4m-4 4 4-4 4 4m4-4v16m-4-4 4 4 4-4" /></svg>
       </button>
-      <button type="button" id="view-pgn" disabled={busy} onClick={onView} aria-label="Просмотр PGN" title="Просмотр PGN">
+      <button type="button" id="view-pgn" disabled={busy} onClick={onView} aria-label="View PGN" title="View PGN">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" /></svg>
       </button>
-      <button type="button" id="export-pgn" disabled={busy} onClick={onExport} aria-label="Экспорт PGN" title="Экспорт PGN">
+      <button type="button" id="export-pgn" disabled={busy} onClick={onExport} aria-label="Export PGN" title="Export PGN">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
       </button>
-      <button type="button" disabled={busy} onClick={onImport} aria-label="Импорт PGN" title="Импорт PGN">
+      <button type="button" disabled={busy} onClick={onImport} aria-label="Import PGN" title="Import PGN">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4" /></svg>
       </button>
-      <button type="button" id="delete-game" hidden={id === null} disabled={busy} onClick={onDelete} className="danger-button" aria-label="Удалить" title="Удалить">
+      <button type="button" id="delete-game" hidden={id === null} disabled={busy} onClick={onDelete} className="danger-button" aria-label="Delete game" title="Delete game">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7" /></svg>
       </button>
     </div>

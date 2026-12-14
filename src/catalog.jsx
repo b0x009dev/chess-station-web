@@ -2,40 +2,40 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { listGames } from './api.js';
 import { results as gameResults, SearchField, Select, selectLabelFor } from './controls.jsx';
 
-const directionLabels = { asc: 'по возрастанию', desc: 'по убыванию' };
+const directionLabels = { asc: 'ascending', desc: 'descending' };
 const filterLabels = {
-  player: 'Игрок',
-  white: 'Белые',
-  black: 'Чёрные',
-  event: 'Событие',
-  yearFrom: 'От',
-  yearTo: 'До',
-  result: 'Результат',
+  player: 'Player',
+  white: 'White',
+  black: 'Black',
+  event: 'Event',
+  yearFrom: 'From',
+  yearTo: 'To',
+  result: 'Result',
 };
 const emptyFilters = { player: '', white: '', black: '', event: '', yearFrom: '', yearTo: '', result: '' };
-const filtersResults = [['', 'Любой'], ...gameResults.slice(1), gameResults[0]];
-const sortOptions = [['added', 'Дата добавления'], ['date', 'Дата партии']];
+const filtersResults = [['', 'Any result'], ...gameResults.slice(1), gameResults[0]];
+const sortOptions = [['added', 'Date added'], ['date', 'Game date']];
 const fields = ['white', 'black', 'event', 'date', 'result'];
-const number = new Intl.NumberFormat('ru-RU');
+const number = new Intl.NumberFormat('en-US');
 
 function totalLabel(data, filtered) {
   if (!data) return '';
-  if (filtered) return 'Найдено ' + number.format(data.total);
+  if (filtered) return `${number.format(data.total)} matching ${data.total === 1 ? 'game' : 'games'}`;
   if (!data.items.length) return '';
   const first = (data.page - 1) * data.limit + 1;
-  return number.format(first) + '–' + number.format(first + data.items.length - 1) + ' из ' + number.format(data.total);
+  return number.format(first) + '–' + number.format(first + data.items.length - 1) + ' of ' + number.format(data.total);
 }
 
 function Conditions({ entries, expanded, onRemove, onExpand, listRef }) {
   return (
     <ul id="search-conditions" className={expanded ? 'search-conditions conditions-expanded' : 'search-conditions'}
-      aria-label="Применённые условия" ref={listRef}>
+      aria-label="Active filters" ref={listRef}>
       {entries.map(([name, value], index) => {
         const label = name === 'result' ? filtersResults.find(([key]) => key === value)?.[1] : value;
         const text = filterLabels[name] + ': ' + label;
         return (
           <li key={name}>
-            <button type="button" data-filter={name} aria-label={'Убрать условие «' + text + '»'} onClick={() => onRemove(name, index)}>
+            <button type="button" data-filter={name} aria-label={`Remove filter: ${text}`} onClick={() => onRemove(name, index)}>
               <span>{text}</span><span aria-hidden="true">×</span>
             </button>
           </li>
@@ -43,7 +43,7 @@ function Conditions({ entries, expanded, onRemove, onExpand, listRef }) {
       })}
       {entries.length > 1 && (
         <li className="conditions-toggle">
-          <button type="button" aria-expanded={expanded} onClick={onExpand}>{expanded ? 'Свернуть' : 'Ещё ' + (entries.length - 1)}</button>
+          <button type="button" aria-expanded={expanded} onClick={onExpand}>{expanded ? 'Show less' : `${entries.length - 1} more`}</button>
         </li>
       )}
     </ul>
@@ -74,13 +74,13 @@ export function Catalog({ visit, onTotal, onImport, onFollow }) {
   const busy = Boolean(visit && (response?.query !== query || response?.visit !== visit));
   const error = !busy ? response?.error : null;
   const data = listed?.data;
-  const errorMessage = error && (data?.items.length ? error + ' Показана предыдущая выдача.' : error);
+  const errorMessage = error && (data?.items.length ? error + ' Showing the previous results.' : error);
   const page = data?.page ?? 1;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
   const opposite = direction === 'asc' ? 'desc' : 'asc';
-  const sortTitle = 'Сортировать ' + directionLabels[opposite];
-  const dateSortTitle = 'Дата' + (field === 'date' ? ', ' + directionLabels[direction] : '') +
-    '. Сортировать ' + directionLabels[field === 'date' ? opposite : 'desc'];
+  const sortTitle = 'Sort in ' + directionLabels[opposite] + ' order';
+  const dateSortTitle = 'Game date' + (field === 'date' ? ', ' + directionLabels[direction] : '') +
+    '. Sort in ' + directionLabels[field === 'date' ? opposite : 'desc'] + ' order';
   const resetKey = (visit?.key ?? 'hidden') + ':' + reset;
 
   useEffect(() => {
@@ -157,7 +157,7 @@ export function Catalog({ visit, onTotal, onImport, onFollow }) {
       setFilterOpen(true);
       setYearError({
         field: invalid ?? 'yearTo',
-        message: invalid ? 'Укажите год от 1 до 9999.' : 'Конечный год должен быть не меньше начального.',
+        message: invalid ? 'Enter a year from 1 to 9999.' : 'The end year must be the same as or later than the start year.',
       });
       return;
     }
@@ -196,21 +196,22 @@ export function Catalog({ visit, onTotal, onImport, onFollow }) {
   return (
     <section id="catalog" hidden={!visit}>
       <div className="catalog-heading">
-        <h1 className="page-title">Партии</h1>
+        <h1 className="page-title">Games</h1>
         <div className="actions">
-          <button type="button" onClick={onImport}>Импорт PGN</button>
-          <a className="primary-link" href="#/new" onClick={onFollow}>Новая партия</a>
+          <button type="button" onClick={onImport}>Import PGN</button>
+          <a className="primary-link" href="#/new" onClick={onFollow}>New game</a>
         </div>
       </div>
-      <form id="search-form" className="panel search-form" role="search" aria-label="Поиск партий" onSubmit={applyFilters}>
+      <form id="search-form" className="panel search-form" role="search" aria-label="Search games" onSubmit={applyFilters}>
         <div className="search-bar" ref={searchBar}>
-          <SearchField id="player" name="player" label="Имя игрока" quick value={values.player} onChange={(value) => updateField('player', value)}
+          <SearchField id="player" name="player" label="Player name" quick value={values.player} onChange={(value) => updateField('player', value)}
             reset={resetKey} barRef={searchBar} inputRef={playerInput} />
-          <button type="submit" className="primary-link search-submit">Найти</button>
-          <button type="button" className="filter-toggle" id="filter-toggle" aria-expanded={filterOpen} aria-controls="search-filters"
+          <button type="submit" className="primary-link search-submit">Search</button>
+          <button type="button" className="filter-toggle" id="filter-toggle" aria-label={count ? `Filters, ${count} active` : 'Filters'}
+            aria-expanded={filterOpen} aria-controls="search-filters"
             ref={filterToggle} onClick={() => { setReset((key) => key + 1); setFilterOpen(!filterOpen); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M6 12h12m-9 6h6" /><path d="M8 3v6m8 0v6m-4 0v6" /></svg>
-            <span>Фильтры</span>
+            <span>Filters</span>
             <span id="active-filters" className="active-filters" hidden={!count}>{count}</span>
           </button>
         </div>
@@ -220,8 +221,8 @@ export function Catalog({ visit, onTotal, onImport, onFollow }) {
               value={values[name]} onChange={(value) => updateField(name, value)} reset={resetKey} />
           ))}
           <fieldset className="search-years">
-            <legend>Годы</legend>
-            {[['yearFrom', 'year-from', 'С', yearFrom], ['yearTo', 'year-to', 'По', yearTo]].map(([name, id, label, ref]) => (
+            <legend>Years</legend>
+            {[['yearFrom', 'year-from', filterLabels.yearFrom, yearFrom], ['yearTo', 'year-to', filterLabels.yearTo, yearTo]].map(([name, id, label, ref]) => (
               <label key={name} htmlFor={id}>{label}{' '}
                 <input id={id} name={name} inputMode="numeric" maxLength="4" value={values[name]} ref={ref}
                   aria-invalid={yearError?.field === name ? true : undefined}
@@ -231,8 +232,8 @@ export function Catalog({ visit, onTotal, onImport, onFollow }) {
             ))}
           </fieldset>
           <div className="search-field">
-            <label htmlFor={selectLabelFor('filter-result')}>Результат</label>
-            <Select name="result" id="filter-result" label="Результат" options={filtersResults}
+            <label htmlFor={selectLabelFor('filter-result')}>Result</label>
+            <Select name="result" id="filter-result" label="Result" options={filtersResults}
               value={values.result} onChange={(value) => updateField('result', value)} />
           </div>
           <p id="year-error" className="search-error" role="alert" hidden={!yearError}>{yearError?.message}</p>
@@ -240,39 +241,39 @@ export function Catalog({ visit, onTotal, onImport, onFollow }) {
         <div id="search-footer" className="search-footer" hidden={!filterOpen && !entries.length}>
           <Conditions entries={entries} expanded={expanded} onRemove={removeFilter} onExpand={() => setExpanded(!expanded)} listRef={conditions} />
           <div className="search-actions">
-            <button type="button" id="clear-search" className="search-reset" onClick={clearSearch}>Сбросить</button>
-            <button type="submit" id="apply-search" hidden={!filterOpen}>Применить</button>
+            <button type="button" id="clear-search" className="search-reset" onClick={clearSearch}>Reset</button>
+            <button type="submit" id="apply-search" hidden={!filterOpen}>Apply filters</button>
           </div>
         </div>
       </form>
-      <div ref={resultsRef} id="catalog-results" className="panel catalog-results" role="region" aria-label="Список партий"
+      <div ref={resultsRef} id="catalog-results" className="panel catalog-results" role="region" aria-label="Game list"
         tabIndex="-1" aria-busy={busy || undefined}>
         <div className="catalog-toolbar">
-          <p id="search-total" className="search-total" role="status">{busy ? 'Загрузка…' : totalLabel(data, listed?.filtered)}</p>
+          <p id="search-total" className="search-total" role="status">{busy ? 'Loading games…' : totalLabel(data, listed?.filtered)}</p>
           <div className="catalog-sort">
-            <label htmlFor={selectLabelFor('game-sort')}>Сортировка</label>
+            <label htmlFor={selectLabelFor('game-sort')}>Sort by</label>
             <div className="catalog-sort-controls">
-              <Select id="game-sort" label="Сортировка" options={sortOptions} value={field} onChange={(field) => changeSort(field, 'desc')} />
+              <Select id="game-sort" label="Sort by" options={sortOptions} value={field} onChange={(field) => changeSort(field, 'desc')} />
               <button type="button" className="sort-direction" id="sort-direction" title={sortTitle} data-direction={direction}
-                aria-label={'Порядок ' + directionLabels[direction] + '. ' + sortTitle} onClick={() => changeSort(field, opposite)}>
+                aria-label={'Current order: ' + directionLabels[direction] + '. ' + sortTitle} onClick={() => changeSort(field, opposite)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5" /></svg>
               </button>
             </div>
           </div>
         </div>
-        <div id="catalog-columns" className="game-row panel-heading" role="group" aria-label="Столбцы каталога">
-          <span>Белые</span>
-          <span>Чёрные</span>
-          <span>Событие</span>
+        <div id="catalog-columns" className="game-row panel-heading" role="group" aria-label="Game list columns">
+          <span>White</span>
+          <span>Black</span>
+          <span>Event</span>
           <button type="button" className="column-sort" id="sort-by-date" aria-label={dateSortTitle}
             data-direction={field === 'date' ? direction : undefined}
-            onClick={() => changeSort('date', field === 'date' ? opposite : 'desc')}>Дата</button>
-          <span>Результат</span>
+            onClick={() => changeSort('date', field === 'date' ? opposite : 'desc')}>Date</button>
+          <span>Result</span>
         </div>
         <p id="catalog-message" className={error ? 'message message-error' : 'message'} role="status" hidden={busy || (!error && data?.total !== 0)}>
           {error ? <>{errorMessage}<button type="button"
-            onClick={() => setQuery({ ...query, delay: 0 })}>Повторить</button></> :
-            data?.total === 0 && (listed.filtered ? 'По этому запросу партий нет.' : 'В базе пока нет партий.')}
+            onClick={() => setQuery({ ...query, delay: 0 })}>Try again</button></> :
+            data?.total === 0 && (listed.filtered ? 'No games match your search.' : 'The database is empty.')}
         </p>
         <ul id="games" className="games">
           {data?.items.map((game) => (
@@ -287,11 +288,11 @@ export function Catalog({ visit, onTotal, onImport, onFollow }) {
           ))}
         </ul>
       </div>
-      <nav id="pagination" className="pagination" aria-label="Страницы списка" hidden={pages === 1}>
-        <button type="button" id="previous-page" aria-label="Предыдущая страница" disabled={page === 1}
+      <nav id="pagination" className="pagination" aria-label="Game list pages" hidden={pages === 1}>
+        <button type="button" id="previous-page" aria-label="Previous page" disabled={page === 1}
           aria-disabled={busy || undefined} onClick={() => turnPage(page - 1)}>←</button>
-        <span id="page-count">{page} / {pages}</span>
-        <button type="button" id="next-page" aria-label="Следующая страница" disabled={page === pages}
+        <span id="page-count">{number.format(page)} / {number.format(pages)}</span>
+        <button type="button" id="next-page" aria-label="Next page" disabled={page === pages}
           aria-disabled={busy || undefined} onClick={() => turnPage(page + 1)}>→</button>
       </nav>
     </section>

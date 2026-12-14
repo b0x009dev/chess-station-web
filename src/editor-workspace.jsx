@@ -5,10 +5,10 @@ import { loadOpenings, openingNamesByPly } from './openings.js';
 import { useAnalysis } from './use-analysis.js';
 
 const stepButtons = [
-  ['start', 'В начало партии', '\uf049'],
-  ['previous', 'Предыдущий ход', '\uf048'],
-  ['next', 'Следующий ход', '\uf051'],
-  ['end', 'В конец партии', '\uf050'],
+  ['start', 'Start of game', '\uf049'],
+  ['previous', 'Previous move', '\uf048'],
+  ['next', 'Next move', '\uf051'],
+  ['end', 'End of game', '\uf050'],
 ];
 
 function MoveList({ history, active, onStep }) {
@@ -41,7 +41,7 @@ function MoveList({ history, active, onStep }) {
   }
   return (
     <>
-      <p id="moves-empty" className="moves-empty" hidden={history.length > 0}>Ходов пока нет</p>
+      <p id="moves-empty" className="moves-empty" hidden={history.length > 0}>No moves yet</p>
       <ol id="moves" className="moves" hidden={history.length === 0} ref={list}>{rows}</ol>
     </>
   );
@@ -68,11 +68,11 @@ function OpeningPanel({ enabled, onEnabled, history, ply }) {
             if (event.target.checked && error) { setError(false); setRetry(retry + 1); }
             onEnabled(event.target.checked);
           }} />
-          <span id="opening-title">Дебютный вариант</span>
+          <span id="opening-title">Opening</span>
         </label>
       </div>
       <div id="opening-body" className="opening-body" hidden={!enabled}>
-        <p id="opening-name" className="opening-name" lang={name ? 'en' : 'ru'} ref={opening}>{name ?? (error ? 'Справочник недоступен' : '')}</p>
+        <p id="opening-name" className="opening-name" ref={opening}>{name ?? (error ? 'Opening database unavailable' : '')}</p>
       </div>
     </section>
   );
@@ -82,7 +82,7 @@ export function EditorWorkspace({ board, position, history, ply, busy, onStep,
   engineEnabled, onEngineEnabled, settings, onSettings, openingEnabled, onOpeningEnabled }) {
   const analysis = useAnalysis(position, engineEnabled, settings);
   const { result, turn } = position;
-  const status = result ? (result === '1/2-1/2' ? 'Пат' : 'Мат') : turn === 'w' ? 'Ход белых' : 'Ход чёрных';
+  const status = result ? (result === '1/2-1/2' ? 'Stalemate' : 'Checkmate') : turn === 'w' ? 'White to move' : 'Black to move';
   const targets = { start: 0, previous: ply - 1, next: ply + 1, end: history.length };
 
   return (
@@ -95,9 +95,9 @@ export function EditorWorkspace({ board, position, history, ply, busy, onStep,
           settings={settings} onSettings={onSettings} />
         <OpeningPanel enabled={openingEnabled} onEnabled={onOpeningEnabled} history={history} ply={ply} />
         <div className="panel-heading moves-heading">
-          <h2 id="moves-title">Ходы</h2><p id="turn" className="turn">{status}</p>
+          <h2 id="moves-title">Moves</h2><p id="turn" className="turn">{status}</p>
         </div>
-        <div className="history-controls" role="group" aria-label="Навигация по ходам">
+        <div className="history-controls" role="group" aria-label="Move navigation">
           {stepButtons.map(([name, label, icon], index) => (
             <button key={name} type="button" data-step={name} title={label} aria-label={label}
               disabled={busy || (index < 2 ? ply === 0 : ply === history.length)} onClick={() => onStep(targets[name])}>

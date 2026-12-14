@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom';
 import { PieceSetContext } from './themes.js';
 
 const files = [...'abcdefgh'];
-const pieceNames = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' };
-const sideNames = { w: 'Белые', b: 'Чёрные' };
+const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const sideNames = { w: 'White', b: 'Black' };
 const arrowSteps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 };
 
 function pieceLabel(color, type, square) {
-  return [sideNames[color], pieceNames[type], square].filter(Boolean).join(', ');
+  const piece = `${sideNames[color]} ${pieceNames[type]}`;
+  return square ? `${piece} on ${square}` : piece;
 }
 
 export function Piece({ color, type, square, className = 'piece', style }) {
@@ -89,7 +90,7 @@ export function Board({ position, flipped, selected, destinations, lastMove, che
         {ranks.map((_, row) => flipped ? row + 1 : 8 - row).map((rank) => <span key={rank}>{rank}</span>)}
       </div>
       <div className="board-surface">
-        <div id="board" className="board" role="group" aria-label={'Шахматная доска. ' + (flipped ? 'Чёрные' : 'Белые') + ' снизу'}
+        <div id="board" className="board" role="group" aria-label={`Chessboard, ${sideNames[flipped ? 'b' : 'w']} at the bottom`}
           ref={board} onKeyDown={keyDown}>
           {ranks.flatMap((rank, row) => (flipped ? [...rank].reverse() : rank).map((piece, column) => {
             const square = columns[column] + (flipped ? row + 1 : 8 - row);

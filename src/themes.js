@@ -6,7 +6,7 @@ const defaultTheme = { id: 'deep-patina', label: 'Deep Patina', pieceSet: 'staun
 
 export const themes = [
   defaultTheme,
-  { id: 'classic', label: 'Классическая', pieceSet: 'staunty' },
+  { id: 'classic', label: 'Walnut Dusk', pieceSet: 'staunty' },
 ];
 
 export function getTheme(id) {

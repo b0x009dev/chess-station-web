@@ -18,7 +18,7 @@ const earliestYear = 1400;
 const maxPgnBytes = 128 * 1024;
 
 function pgnDateError(value, checkCalendar) {
-  if (!datePattern.test(value)) return 'Укажите дату в формате ГГГГ.ММ.ДД.';
+  if (!datePattern.test(value)) return 'Use YYYY.MM.DD for the game date.';
   if (!checkCalendar) return '';
 
   const [yearText, monthText, dayText] = value.split('.');
@@ -28,35 +28,35 @@ function pgnDateError(value, checkCalendar) {
   const currentYear = new Date().getUTCFullYear();
 
   if (year !== null && (year < earliestYear || year > currentYear)) {
-    return `Укажите год от ${earliestYear} до ${currentYear} или ???? для неизвестного года.`;
+    return `Enter a year from ${earliestYear} to ${currentYear}, or ???? if unknown.`;
   }
-  if (month !== null && (month < 1 || month > 12)) return 'Укажите месяц от 01 до 12 или ??.';
+  if (month !== null && (month < 1 || month > 12)) return 'Enter a month from 01 to 12, or ?? if unknown.';
 
   const lastDay = month === null ? 31 : new Date(Date.UTC(year ?? 2000, month, 0)).getUTCDate();
-  if (day !== null && (day < 1 || day > lastDay)) return 'Укажите допустимый день месяца или ??.';
+  if (day !== null && (day < 1 || day > lastDay)) return 'Enter a valid day for this month, or ?? if unknown.';
 
   return '';
 }
 
 function validateSize(bytes, limit = maxPgnBytes) {
   if (bytes > limit) {
-    throw new Error('Размер PGN превышает 128 КиБ.');
+    throw new Error('PGN exceeds the 128 KiB size limit.');
   }
 }
 
 function validateTag(name, value, checkCalendar = false) {
   let message = '';
   if (!value.trim() || !value.isWellFormed() || /["\\\p{Cc}]/u.test(value)) {
-    message = 'Значение содержит недопустимые символы или пусто.';
+    message = 'Enter a non-empty value without quotes, backslashes, or control characters.';
   } else if (name === 'Date') {
     message = pgnDateError(value, checkCalendar);
   } else if (name === 'Result' && !results.includes(value)) {
-    message = 'Выберите допустимый результат.';
+    message = 'Select a valid game result.';
   } else if (['White', 'Black', 'Event'].includes(name) && Array.from(value).length > 255) {
-    message = 'Допускается не более 255 символов.';
+    message = 'Use 255 characters or fewer.';
   }
   if (message) {
-    const error = new Error(`Тег ${name}. ${message}`);
+    const error = new Error(`${name} tag: ${message}`);
     error.field = name;
     throw error;
   }
@@ -64,7 +64,7 @@ function validateTag(name, value, checkCalendar = false) {
 
 export function readPgnHeaders(pgn) {
   if (!pgn.trim() || pgn.startsWith('\uFEFF') || pgn.includes('\0') || !pgn.isWellFormed()) {
-    throw new Error('PGN пуст или содержит недопустимые символы.');
+    throw new Error('The PGN is empty or contains invalid characters.');
   }
   validateSize(new TextEncoder().encode(pgn).length);
 
@@ -73,11 +73,11 @@ export function readPgnHeaders(pgn) {
   while (moves.startsWith('[')) {
     const match = tagPattern.exec(moves);
     if (!match) {
-      throw new Error('Некорректный заголовок PGN.');
+      throw new Error('The PGN contains a malformed header tag.');
     }
     const [header, name, value] = match;
     if (tags.has(name)) {
-      throw new Error(`Тег ${name} указан несколько раз.`);
+      throw new Error(`The PGN contains more than one ${name} tag.`);
     }
     validateTag(name, value);
     tags.set(name, value);
@@ -89,22 +89,22 @@ export function readPgnHeaders(pgn) {
 export function readPgn(pgn) {
   const { tags, moves } = readPgnHeaders(pgn);
   if (tags.has('SetUp') || tags.has('FEN') || (tags.has('Variant') && tags.get('Variant') !== 'Standard')) {
-    throw new Error('Редактор поддерживает партии со стандартной начальной позицией.');
+    throw new Error('Only standard chess games from the initial position can be edited.');
   }
   if (/[{}();!?$%[\]]|--/.test(moves)) {
-    throw new Error('Редактор поддерживает одну партию без комментариев, вариантов и аннотаций.');
+    throw new Error('Use a single main line without comments, variations, or annotations.');
   }
   const marker = moves.trimEnd().match(/(1\/2-1\/2|1-0|0-1|\*)$/)?.[1];
   const result = tags.get('Result');
   if (result && marker && result !== marker) {
-    throw new Error('Результат в заголовке PGN расходится с результатом в записи ходов.');
+    throw new Error('The Result tag does not match the result at the end of the moves.');
   }
 
   const chess = new Chess();
   try {
     chess.loadPgn(moves, { strict: true });
   } catch {
-    throw new Error('Не удалось воспроизвести запись ходов PGN.');
+    throw new Error('The PGN contains invalid move notation or an illegal move.');
   }
   tags.set('Result', result ?? marker ?? '*');
   return { tags, history: chess.history({ verbose: true }) };
@@ -116,7 +116,7 @@ export async function readPgnFile(file) {
   try {
     pgn = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
   } catch {
-    throw new Error('Не удалось прочитать PGN-файл в кодировке UTF-8.');
+    throw new Error('Could not read the file as UTF-8 PGN.');
   }
   const game = readPgn(pgn);
   validateTag('Date', game.tags.get('Date') ?? defaultTags.Date, true);

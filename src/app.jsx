@@ -8,8 +8,6 @@ import { readPgnFile } from './pgn.js';
 import { ThemeSelector } from './theme-selector.jsx';
 import { getTheme, PieceSetContext, themeStorageKey } from './themes.js';
 
-const plurals = new Intl.PluralRules('ru-RU');
-const countLabels = { one: 'партия', few: 'партии', many: 'партий', other: 'партий' };
 const initialEngineSettings = { time: '3000', variations: '1', memory: '16' };
 
 function routeKind(hash) {
@@ -41,7 +39,7 @@ export function App() {
   const showingEditor = page === 'new' || (page === 'game' && Boolean(gameResponse?.game));
 
   function canLeave() {
-    return !editor.current?.busy && (!editor.current?.dirty || window.confirm('Уйти без сохранения изменений?'));
+    return !editor.current?.busy && (!editor.current?.dirty || window.confirm('Discard unsaved changes?'));
   }
 
   function changeTheme(id) {
@@ -189,8 +187,8 @@ export function App() {
     if (!showingEditor && importError) importNotice.current?.scrollIntoView({ block: 'nearest' });
   }, [showingEditor, importError]);
 
-  const totalText = total === null ? '' : 'В тестовой базе: ' + total.toLocaleString('ru-RU') + ' ' + countLabels[plurals.select(total)];
-  const routeTitle = gameResponse?.error ? 'Не удалось открыть партию' : page === 'game' ? 'Загрузка партии…' : 'Страница не найдена';
+  const totalText = total === null ? '' : `Demo database: ${total.toLocaleString('en-US')} ${total === 1 ? 'game' : 'games'}`;
+  const routeTitle = gameResponse?.error ? 'Could not open game' : page === 'game' ? 'Loading game…' : 'Page not found';
 
   return (
     <Layout total={totalText} soundEnabled={soundEnabled} onFollow={follow}
@@ -214,9 +212,9 @@ export function App() {
             <section id="not-found">
               <h1 id="route-title" className="page-title">{routeTitle}</h1>
               <p id="route-message" className="message" role="status" hidden={!gameResponse?.error}>{gameResponse?.error}</p>
-              <a className="primary-link" href="#/" onClick={follow}>К списку партий</a>{' '}
+              <a className="primary-link" href="#/" onClick={follow}>Back to games</a>{' '}
               <button type="button" id="retry-game" hidden={!gameResponse?.error}
-                onClick={() => show(route.hash)}>Повторить</button>
+                onClick={() => show(route.hash)}>Try again</button>
             </section>
           )}
         </>
