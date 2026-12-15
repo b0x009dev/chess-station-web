@@ -2,7 +2,7 @@
 
 ChessStation is a chess database and analysis system for studying games and positions, researching openings, and preparing for opponents and tournaments. The web client brings the catalog, board, PGN editor, and Stockfish analysis into one workspace. It uses ChessStation API to search and store games.
 
-Version 1 supports the study and editing of individual games. Search the demo catalog of approximately 4.7 million games, replay a game from its initial position, analyze the position on the board, and edit the main line. The editor imports and exports PGN. The interface uses standard English chess terminology.
+Version 1 supports the study and editing of individual games. Search the game catalog, replay a game from its initial position, analyze the position on the board, and edit the main line. The editor imports and exports PGN. The interface uses standard English chess terminology.
 
 The ChessStation API repository is available at the following address:
 
@@ -16,7 +16,7 @@ The demo includes player and event autocomplete, combined filters, date sorting,
 
 ## Local setup
 
-Use Node.js 24. Start ChessStation API with an initialized database before starting the client. The API repository includes a 100-game sample for local testing.
+Use Node.js 24. Start ChessStation API with an initialized database before starting the client. The API repository includes 100 PGN files for populating the demo database.
 
 ~~~sh
 npm ci
@@ -49,7 +49,7 @@ The catalog component owns the search, sort, and page state. The editor owns gam
 
 Vite bundles the client. A plugin adds the initial React layout to the HTML entry point, which React hydrates in the browser. A script applies the saved theme before the first render.
 
-The API returns game data and structured error codes. The client supplies English labels, including accessible names for controls, and maps the error codes to messages. It uses the same API with the sample dataset and the main catalog.
+The API returns game data and structured error codes. The client supplies English labels, including accessible names for controls, and maps the error codes to messages.
 
 ### Routes
 
@@ -116,7 +116,7 @@ The editor asks for confirmation before leaving a game with unsaved edits. The c
 
 ### Game data and navigation
 
-The heading shows the player names, event, round, and year when available. It uses catalog metadata for the player names and event, so the spelling can differ from the original PGN.
+The heading shows the player names, event, round, and year when available.
 
 Import opens a draft at `#/new`. Opening a saved game loads the ID in the route, and leaving that route cancels any in-flight request. If the game cannot be opened, the client offers to retry the request or return to the catalog.
 
