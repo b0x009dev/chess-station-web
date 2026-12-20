@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Select, selectLabelFor } from './controls.jsx';
 
 const settingFields = [
@@ -71,9 +70,8 @@ function analysisStatus(position, analysis) {
   return 'Stockfish 19 Lite';
 }
 
-export function AnalysisPanel({ enabled, onEnabled, position, analysis, settings, onSettings }) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [expanded, setExpanded] = useState(true);
+export function AnalysisPanel({ enabled, position, analysis, settings, onSettings,
+  settingsOpen, expanded, setExpanded }) {
   const line = analysis.shown[0];
   const result = position?.result;
   const score = result ? (result === '1/2-1/2' ? '0.0' : '#') : line ? evaluation(line) : '–';
@@ -83,20 +81,6 @@ export function AnalysisPanel({ enabled, onEnabled, position, analysis, settings
 
   return (
     <section id="analysis" className="analysis-panel" aria-label="Engine analysis">
-      <div className="panel-toggle-header">
-        <label className="panel-toggle">
-          <input id="engine-toggle" type="checkbox" aria-controls="analysis-body" checked={enabled}
-            onChange={(event) => {
-              if (!event.target.checked) analysis.reset();
-              onEnabled(event.target.checked);
-            }} />
-          <span>Analysis</span>
-        </label>
-        <button id="engine-settings-button" className="analysis-icon" type="button" aria-label="Engine settings" title="Engine settings"
-          aria-expanded={settingsOpen} aria-controls="engine-settings" onClick={() => setSettingsOpen(!settingsOpen)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 3v6m6 0v6m-8 0v6" /></svg>
-        </button>
-      </div>
       <div id="analysis-body" hidden={!enabled || !position}>
         <div className="analysis-summary">
           <span id="engine-score" className={analysis.shownThreat ? 'analysis-score threat-score' : 'analysis-score'}
@@ -114,8 +98,7 @@ export function AnalysisPanel({ enabled, onEnabled, position, analysis, settings
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={analysis.deep ? 'M9 6v12m6-12v12' : 'M12 6v12M6 12h12'} /></svg>
           </button>
         </div>
-        <div id="analysis-variants" className={expanded ? 'analysis-variants is-expanded' : 'analysis-variants'}
-          style={settings.variations !== '1' ? { '--variation-count': settings.variations } : undefined}>
+        <div id="analysis-variants" className={expanded ? 'analysis-variants is-expanded' : 'analysis-variants'}>
           <ol id="engine-lines" className="analysis-lines">
             {analysis.shown.map((line, index) => (
               <li key={index}><span className="variation-evaluation">{evaluation(line)}</span><span className="variation-moves">{line.notation}</span></li>

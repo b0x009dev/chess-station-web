@@ -28,16 +28,18 @@ export function Board({ position, flipped, selected, destinations, lastMove, che
   const columns = flipped ? [...files].reverse() : files;
   const ranks = flipped ? [...position].reverse() : position;
 
-  const drop = useEffectEvent((from, to) => onDrop(from, to));
+  const drop = useEffectEvent((from, to, origin) => onDrop(from, to, origin));
   const wheel = useEffectEvent((event) => {
-    if (event.ctrlKey || !event.deltaY) return;
+    if (locked || event.ctrlKey || !event.deltaY) return;
     event.preventDefault();
     onWheelStep(Math.sign(event.deltaY));
   });
 
   useEffect(() => {
     const element = board.current;
-    const controller = new AbortController();
+    const doc = element.ownerDocument;
+    const view = doc.defaultView;
+    const controller = new view.AbortController();
     const { signal } = controller;
 
     function move(event) {
@@ -62,13 +64,13 @@ export function Board({ position, flipped, selected, destinations, lastMove, che
       if (!current.size) return;
       dragged.current = true;
       setGhost(null);
-      const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]');
-      if (event.type === 'pointerup' && cell && element.contains(cell)) drop(current.from, cell.dataset.square);
+      const cell = doc.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]');
+      if (event.type === 'pointerup' && cell && element.contains(cell)) drop(current.from, cell.dataset.square, doc);
     }
 
-    window.addEventListener('pointermove', move, { signal });
-    window.addEventListener('pointerup', finish, { signal });
-    window.addEventListener('pointercancel', finish, { signal });
+    view.addEventListener('pointermove', move, { signal });
+    view.addEventListener('pointerup', finish, { signal });
+    view.addEventListener('pointercancel', finish, { signal });
     element.addEventListener('wheel', (event) => wheel(event), { passive: false, signal });
     return () => controller.abort();
   }, []);
@@ -106,7 +108,7 @@ export function Board({ position, flipped, selected, destinations, lastMove, che
               <button key={square} type="button" className={classes} data-square={square} disabled={locked}
                 tabIndex={square === tabSquare ? 0 : -1} aria-label={piece ? pieceLabel(piece.color, piece.type, square) : square}
                 onFocus={() => onTabSquare(square)}
-                onClick={(event) => { if (!dragged.current || event.detail === 0) onSelect(square); }}
+                onClick={(event) => { if (!dragged.current || event.detail === 0) onSelect(square, event.currentTarget.ownerDocument); }}
                 onPointerDown={(event) => {
                   if (!event.isPrimary || event.button !== 0) return;
                   dragged.current = false;
@@ -126,7 +128,7 @@ export function Board({ position, flipped, selected, destinations, lastMove, che
         {columns.map((file) => <span key={file}>{file}</span>)}
       </div>
       {ghost && createPortal(<Piece color={ghost.piece.color} type={ghost.piece.type} square={ghost.from} className="drag-piece"
-        style={{ width: ghost.size, left: ghost.x, top: ghost.y }} />, document.body)}
+        style={{ width: ghost.size, left: ghost.x, top: ghost.y }} />, board.current.ownerDocument.body)}
     </div>
   );
 }

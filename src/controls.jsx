@@ -9,7 +9,7 @@ export function selectLabelFor(id) {
 }
 
 function positionPopup(element, anchor, maxWidth, minWidth, compactAnchor) {
-  const target = compactAnchor?.current && matchMedia('(max-width: 40rem)').matches
+  const target = compactAnchor?.current && element.ownerDocument.defaultView.matchMedia('(max-width: 40rem)').matches
     ? compactAnchor.current : anchor.current;
   if (target) placePopup(element, target, maxWidth, minWidth);
 }
@@ -18,18 +18,19 @@ function usePopup(open, popup, anchor, maxWidth, minWidth, compactAnchor) {
   useLayoutEffect(() => {
     if (!open) return;
     const element = popup.current;
-    const viewport = window.visualViewport;
-    const controller = new AbortController();
+    const view = element.ownerDocument.defaultView;
+    const viewport = view.visualViewport;
+    const controller = new view.AbortController();
     const { signal } = controller;
     const place = (event) => {
-      if (event?.type === 'scroll' && event.target instanceof Node && element.contains(event.target)) return;
+      if (event?.type === 'scroll' && event.target instanceof view.Node && element.contains(event.target)) return;
       positionPopup(element, anchor, maxWidth, minWidth, compactAnchor);
     };
 
     if (isEnhanced) element.showPopover();
     place();
-    window.addEventListener('scroll', place, { capture: true, signal });
-    window.addEventListener('resize', place, { signal });
+    view.addEventListener('scroll', place, { capture: true, signal });
+    view.addEventListener('resize', place, { signal });
     viewport?.addEventListener('resize', place, { signal });
     viewport?.addEventListener('scroll', place, { signal });
     return () => {
@@ -63,11 +64,12 @@ export function Select({ id, name, label, options, value, onChange, disabled, in
 
   useEffect(() => {
     if (!opened) return;
+    const doc = button.current.ownerDocument;
     function outside(event) {
       if (!button.current?.contains(event.target) && !list.current?.contains(event.target)) setActive(null);
     }
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    doc.addEventListener('pointerdown', outside);
+    return () => doc.removeEventListener('pointerdown', outside);
   }, [opened]);
 
   function choose(index) {

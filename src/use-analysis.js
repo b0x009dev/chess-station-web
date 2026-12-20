@@ -8,7 +8,7 @@ function notation(fen, moves) {
   const chess = new Chess(fen);
   const number = Number(fen.split(' ')[5]);
   const startsWithBlack = chess.turn() === 'b';
-  return moves.slice(0, 14).map((uci, index) => {
+  return moves.map((uci, index) => {
     const { color, san } = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
     const turn = number + Math.floor((index + Number(startsWithBlack)) / 2);
     return color === 'w' ? turn + '. ' + san : (index ? san : turn + '… ' + san);

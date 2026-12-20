@@ -1,10 +1,11 @@
 export function placePopup(element, anchor, maxWidth = Infinity, minWidth = 0) {
-  const viewport = window.visualViewport;
+  const doc = element.ownerDocument;
+  const viewport = doc.defaultView.visualViewport;
   const box = anchor.getBoundingClientRect();
   const x = viewport?.offsetLeft ?? 0;
   const y = viewport?.offsetTop ?? 0;
-  const width = viewport?.width ?? document.documentElement.clientWidth;
-  const height = viewport?.height ?? document.documentElement.clientHeight;
+  const width = viewport?.width ?? doc.documentElement.clientWidth;
+  const height = viewport?.height ?? doc.documentElement.clientHeight;
   const gap = 8;
   if (box.bottom <= y || box.top >= y + height) {
     element.style.visibility = 'hidden';

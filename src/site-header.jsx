@@ -13,6 +13,7 @@ export function SiteHeader({ total, soundEnabled = true, onSound, onFollow, them
           <nav aria-label="Main navigation">
             <a className="nav-link" href="#/" onClick={onFollow}><span className="header-label">Games</span></a>
           </nav>
+          <div id="dock-header-control" />
           {themeControl}
           <button type="button" className="sound-toggle" id="sound-toggle" onClick={onSound} aria-label="Move sounds" aria-pressed={soundEnabled} title={soundEnabled ? 'Mute move sounds' : 'Unmute move sounds'}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

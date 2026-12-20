@@ -42,6 +42,7 @@ The catalog component owns the search, sort, and page state. The editor owns gam
 | Application | `src/main.jsx`, `src/app.jsx`, `src/layout.jsx` | Hydrate the React app, handle navigation, share preferences, and coordinate imports. |
 | Catalog | `src/catalog.jsx`, `src/controls.jsx` | Manage filter, pagination, and sort requests. Render results and suggestions. |
 | Game editor | `src/editor.jsx`, `src/editor-workspace.jsx`, `src/board.jsx`, `src/pgn.js` | Track game history and metadata, validate moves, render positions, and handle PGN input and output. |
+| Workspace layout | `src/dock-layout.js`, `src/dock-workspace.jsx`, `src/dock.css` | Arrange, resize, hide, and detach editor panels. Store the local layout and render detached panels in browser windows. |
 | Engine | `src/engine.js`, `src/use-analysis.js`, `src/analysis.jsx` | Send UCI commands, manage search state and render scores, lines and board overlays. |
 | Opening recognition | `src/openings.js` | Load the opening dataset, build a move-sequence index and match the current main line. |
 | API client | `src/api.js` | Make API requests under the configured base path and convert stable error codes into English messages. |
@@ -146,7 +147,19 @@ The lookup identifies openings from the order in which the moves were played. Me
 
 ## Interface and accessibility
 
-On wide screens, game details and actions appear to the left of the board. Analysis and the move list appear to its right. On narrow screens the panels stack. The coordinate labels sit outside the board and follow its orientation.
+The default editor workspace puts game details to the left of the board, with analysis, opening recognition, and moves to its right. The coordinate labels sit outside the board and follow its orientation.
+
+### Workspace layout
+
+- Drag a panel by its header to an edge of another panel to dock it to the left, right, above, or below. Drag the divider between panels to resize them. The divider also supports the arrow keys.
+- Use the `Layout` button in the site header to move panels with the position controls, show hidden panels, or restore the default layout. On narrow screens the panels stack in a single column.
+- Use the window icon in a panel header to open the panel in a separate browser window. The window can be moved to another monitor. Close it or use its dock button to return the panel to the workspace.
+
+The layout is a tree of horizontal and vertical splits. The browser stores the arrangement, divider ratios, and panel visibility in local storage. Detached windows belong to the current editor session and close when leaving the game.
+
+On wide screens, the default layout sizes the board to the available height, keeps game details compact, and gives the remaining width to the analysis, opening, and move panels. Analysis reserves three lines for the principal variation (one when collapsed), and opening recognition reserves two lines. Turning off analysis or opening recognition collapses the corresponding panel to its header in the automatic layout. Moving a divider replaces automatic sizing with a saved user-selected size.
+
+Detached panels are rendered through React portals into same-origin browser windows. All panels use the same editor state and Stockfish worker. Moves, position navigation, analysis settings, and theme changes are shared immediately between the main window and detached panels.
 
 Deep Patina and Walnut Dusk use the same Staunty pieces and different colors for the interface, board, and analysis panel. Theme changes preserve filters, the current position, and unsaved edits. The header includes a sound toggle for moves and captures.
 
@@ -178,7 +191,7 @@ Use the local demo database for checks that create, edit, or delete games.
 | Saving and PGN | Import a valid PGN, save and reopen the game, edit its metadata, export from the middle of the game and confirm that the file contains the full line. Delete the test record. |
 | Recoverable errors | Try an invalid import and enter an invalid date. Verify the message and check that the current draft remains available. |
 | Engine and opening | Change position, flip the board, adjust the line count, pause deeper analysis, and toggle the opening panel independently. |
-| Layout and preferences | Check the catalog and editor on wide and narrow screens. Switch themes during an unsaved edit and reload a saved record to verify theme persistence. |
+| Layout and preferences | Move, resize, hide, restore, and detach panels. Check navigation and engine settings in detached windows. Open a PGN or promotion dialog and check that other windows cannot change the position until the dialog closes. Reload to verify layout persistence and switch themes on wide and narrow screens. |
 
 ### After deployment
 

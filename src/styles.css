@@ -24,15 +24,11 @@
   --workspace-gap: clamp(0.75rem, 2.4svh, 1.5rem);
   --column-gap: clamp(1rem, 1.75vw, 1.625rem);
   --sidebar-width: clamp(12.5rem, 17vw, 18rem);
-  --details-width: clamp(13.5rem, 16vw, 15rem);
-  --details-max-width: 22rem;
-  --moves-width: clamp(17rem, 27vw, 25rem);
   --gauge-width: clamp(0.625rem, 1.15vw, 0.875rem);
   --gauge-gap: 0.4rem;
   --coordinate-size: clamp(1rem, 2vw, 1.5rem);
   --board-width: max(13rem, calc(100svh - var(--header-height) - 2 * var(--workspace-gap) - var(--coordinate-size)));
   --board-frame-width: calc(var(--board-width) + var(--coordinate-size) + var(--gauge-width) + var(--gauge-gap));
-  --editor-width: calc(var(--board-frame-width) + var(--details-max-width) + var(--moves-width) + 2 * var(--column-gap));
 }
 
 * {
@@ -94,7 +90,7 @@ a {
 
 body:has(#editor:not([hidden])) .shell {
   --page-gutter: clamp(0.75rem, 1.125vw, 1.25rem);
-  --shell-width: var(--editor-width);
+  --shell-width: 100%;
 }
 
 .site-header {
@@ -118,6 +114,7 @@ body:has(#editor:not([hidden])) .shell {
   gap: 0.375rem;
 }
 
+.dock-layout-toggle,
 .sound-toggle,
 .select-trigger.select-trigger-icon {
   display: grid;
@@ -136,6 +133,8 @@ body:has(#editor:not([hidden])) .shell {
   color: var(--muted);
 }
 
+.dock-layout-toggle:hover,
+.dock-layout-toggle[aria-expanded="true"],
 .sound-toggle:hover,
 .select-trigger.select-trigger-icon:hover,
 .select-trigger.select-trigger-icon[aria-expanded="true"] {
@@ -143,6 +142,7 @@ body:has(#editor:not([hidden])) .shell {
   color: var(--text);
 }
 
+.dock-layout-toggle svg,
 .sound-toggle svg,
 .select-trigger-icon svg,
 .select-icon-fallback svg {
@@ -296,23 +296,12 @@ body:has(#editor:not([hidden])) .shell {
   letter-spacing: -0.05em;
 }
 
-.editor-layout {
-  display: grid;
-  grid-template-columns: minmax(var(--details-width), 1fr) minmax(0, var(--board-frame-width)) var(--moves-width);
-  grid-template-rows: auto 1fr;
-  grid-template-areas: "heading board moves" "details board moves";
-  align-items: start;
-  gap: 0.75rem var(--column-gap);
-}
-
 .game-sidebar {
-  grid-area: details;
   min-inline-size: 0;
 }
 
 .game-heading {
   display: grid;
-  grid-area: heading;
   gap: 0.25rem;
   overflow-wrap: anywhere;
 }
@@ -340,7 +329,6 @@ body:has(#editor:not([hidden])) .shell {
 }
 
 .board-frame {
-  grid-area: board;
   display: grid;
   min-inline-size: 0;
   grid-template-columns: var(--coordinate-size) minmax(0, 1fr) calc(var(--gauge-width) + var(--gauge-gap));
@@ -484,7 +472,6 @@ body:has(#editor:not([hidden])) .shell {
 
 .moves-panel {
   --move-row-height: 2.1875rem;
-  grid-area: moves;
 }
 
 .moves,
@@ -509,47 +496,16 @@ body:has(#editor:not([hidden])) .shell {
   font-weight: 650;
 }
 
-.opening-panel {
-  container-type: inline-size;
-}
-
 .opening-body {
-  padding: 0.45rem 0.65rem;
+  padding: var(--opening-padding) 0.65rem;
 }
 
 .opening-name {
-  block-size: 2lh;
-  overflow-y: auto;
+  min-block-size: 2lh;
   margin: 0;
   font-size: 0.8125rem;
-  line-height: 1.125rem;
+  line-height: var(--opening-line-height);
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
-}
-
-@container (max-width: 22rem) {
-  .opening-name {
-    block-size: 3lh;
-  }
-}
-
-@container (max-width: 16rem) {
-  .opening-name {
-    block-size: 4lh;
-  }
-}
-
-.moves-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.625rem;
-}
-
-.moves-heading h2 {
-  margin: 0;
-  font: inherit;
 }
 
 .turn {
@@ -667,7 +623,6 @@ body:has(#editor:not([hidden])) .shell {
   background: var(--panel-control-bg);
 }
 
-.panel-toggle-header,
 .analysis-summary,
 .analysis-variants {
   display: flex;
@@ -675,43 +630,37 @@ body:has(#editor:not([hidden])) .shell {
   padding-inline: 0.65rem;
 }
 
-.panel-toggle-header {
-  align-items: center;
-  justify-content: space-between;
-  min-block-size: 2.5rem;
-}
-
 .panel-toggle {
   display: flex;
   align-items: center;
-  min-block-size: 2.375rem;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 650;
   cursor: pointer;
 }
 
 .panel-toggle input {
-  display: grid;
+  position: relative;
+  display: block;
   flex: none;
-  align-items: center;
   appearance: none;
-  inline-size: 2.125rem;
+  inline-size: 24px;
   min-block-size: 0;
-  block-size: 1.1875rem;
+  block-size: 14px;
   margin: 0;
   border-radius: 1rem;
-  padding: 0.125rem;
+  padding: 0;
   background: var(--toggle-track);
   cursor: pointer;
 }
 
 .panel-toggle input::before {
-  inline-size: 0.8125rem;
-  block-size: 0.8125rem;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 2px;
+  inline-size: 8px;
+  block-size: 8px;
   border-radius: 50%;
   background: var(--toggle-knob);
   content: "";
+  transform: translateY(-50%);
   transition: transform 150ms ease;
 }
 
@@ -721,7 +670,7 @@ body:has(#editor:not([hidden])) .shell {
 }
 
 .panel-toggle input:checked::before {
-  transform: translateX(0.875rem);
+  transform: translate(10px, -50%);
   background: var(--toggle-enabled-knob);
 }
 
@@ -791,15 +740,14 @@ body:has(#editor:not([hidden])) .shell {
   outline-offset: -2px;
 }
 
-.analysis-summary,
-.opening-body {
+.analysis-summary {
   border-block-start: 1px solid var(--analysis-line);
   background: var(--analysis-secondary-bg);
 }
 
 .analysis-summary {
   align-items: center;
-  min-block-size: 3.125rem;
+  min-block-size: var(--analysis-summary-height);
 }
 
 .analysis-score {
@@ -837,17 +785,14 @@ body:has(#editor:not([hidden])) .shell {
 }
 
 .analysis-variants {
-  --variation-row-height: 2rem;
   align-items: start;
-  padding-block: 0.25rem;
+  padding-block: var(--analysis-padding);
   background: var(--analysis-bg);
 }
 
 .analysis-lines {
   flex: 1;
   min-inline-size: 0;
-  block-size: min(15rem, calc(var(--variation-count, 1) * var(--variation-row-height)));
-  overflow: auto;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -856,11 +801,10 @@ body:has(#editor:not([hidden])) .shell {
 .analysis-lines li {
   display: grid;
   grid-template-columns: minmax(2.4rem, auto) minmax(0, 1fr);
-  min-block-size: 2rem;
   gap: 0.35rem;
-  padding-block: 0.3rem;
+  padding-block: var(--variation-padding);
   font-size: 0.875rem;
-  line-height: 1.45;
+  line-height: var(--analysis-line-height);
 }
 
 .analysis-lines li + li {
@@ -882,12 +826,9 @@ body:has(#editor:not([hidden])) .shell {
   white-space: nowrap;
 }
 
-.analysis-variants.is-expanded {
-  --variation-row-height: 4.75rem;
-}
-
 .analysis-variants.is-expanded .variation-moves {
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .analysis-variants.is-expanded button svg {
@@ -1100,12 +1041,12 @@ details[open] > .details-heading::after {
   color: var(--error-text);
 }
 
-.editor-layout.editor-layout-unsupported {
+.editor-layout-unsupported {
   display: block;
   max-inline-size: 32rem;
 }
 
-.editor-layout.editor-layout-unsupported .game-heading {
+.editor-layout-unsupported .game-heading {
   margin-block-end: 0.75rem;
 }
 
@@ -1750,22 +1691,6 @@ dialog pre {
 }
 
 @media (max-width: 76rem) {
-  :root {
-    --moves-width: clamp(15rem, 33vw, 22rem);
-    --editor-width: calc(var(--board-frame-width) + var(--moves-width) + var(--column-gap));
-  }
-
-  .editor-layout {
-    grid-template-columns: minmax(0, 1fr) var(--moves-width);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: "heading moves" "board moves" "details moves";
-  }
-
-  .board-frame {
-    inline-size: min(100%, 37rem);
-    justify-self: center;
-  }
-
   .editor-actions button {
     flex-basis: 2.75rem;
     min-block-size: 2.75rem;
@@ -1782,10 +1707,6 @@ dialog pre {
     font-size: 1.375rem;
   }
 
-  .panel-toggle-header {
-    min-block-size: 2.75rem;
-  }
-
   .analysis-icon {
     inline-size: 2.75rem;
     min-block-size: 2.75rem;
@@ -1798,17 +1719,6 @@ dialog pre {
 }
 
 @media (max-width: 50rem) {
-  .editor-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    grid-template-areas: "heading" "board" "moves" "details";
-  }
-
-  .board-frame {
-    inline-size: min(100%, var(--board-frame-width), 31rem);
-    margin-inline: auto;
-  }
-
   .analysis-summary .analysis-icon,
   .analysis-variants .analysis-icon {
     inline-size: 2.75rem;
@@ -2030,7 +1940,11 @@ dialog pre {
     white-space: nowrap;
   }
 
-  .header-actions :is(.sound-toggle, .select-trigger.select-trigger-icon, .theme-control select) {
+  .header-actions :is(.dock-layout-toggle, .sound-toggle, .select-trigger.select-trigger-icon, .theme-control select) {
     inline-size: 2.5rem;
+  }
+
+  .header-actions .dock-layout-toggle {
+    inline-size: 2rem;
   }
 }

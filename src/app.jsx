@@ -38,8 +38,8 @@ export function App() {
   const gameResponse = loaded?.route === route ? loaded : null;
   const showingEditor = page === 'new' || (page === 'game' && Boolean(gameResponse?.game));
 
-  function canLeave() {
-    return !editor.current?.busy && (!editor.current?.dirty || window.confirm('Discard unsaved changes?'));
+  function canLeave(view = window) {
+    return !editor.current?.busy && (!editor.current?.dirty || view.confirm('Discard unsaved changes?'));
   }
 
   function changeTheme(id) {
@@ -170,6 +170,7 @@ export function App() {
 
   async function importFile(event) {
     const input = event.currentTarget;
+    const view = input.ownerDocument.defaultView;
     const file = input.files[0];
     input.value = '';
     if (!file) return;
@@ -177,7 +178,7 @@ export function App() {
     setImportError('');
     try {
       const draft = await readPgnFile(file);
-      if (revision === nav.current.revision && canLeave()) navigate('#/new', draft);
+      if (revision === nav.current.revision && canLeave(view.closed ? window : view)) navigate('#/new', draft);
     } catch (error) {
       if (revision === nav.current.revision) setImportError(error.message);
     }
@@ -203,7 +204,7 @@ export function App() {
           {showingEditor ? (
             <PieceSetContext value={theme.pieceSet}>
               <Editor key={route.key} ref={editor} game={gameResponse?.game} draft={route.draft} soundEnabled={soundEnabled}
-                onSave={saved} onDelete={deleted} onImport={() => fileInput.current.click()}
+                onSave={saved} onDelete={deleted} onImport={importFile}
                 importError={importError} onClearImportError={() => setImportError('')} engineEnabled={engineEnabled}
                 onEngineEnabled={setEngineEnabled} settings={settings} onSettings={setSettings} openingEnabled={openingEnabled}
                 onOpeningEnabled={setOpeningEnabled} tabSquare={tabSquare} onTabSquare={setTabSquare} />

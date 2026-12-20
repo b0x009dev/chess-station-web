@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
 import { deleteGame, saveGame } from './api.js';
 import { Piece } from './board.jsx';
@@ -76,7 +77,7 @@ function GameHeading({ fields: { White, Black, Event, Date }, tags, id }) {
   );
 }
 
-function GameDetails({ fields, busy, error, onSubmit, onEdit, hidden }) {
+function GameDetails({ fields, busy, error, onSubmit, onEdit, hidden, open, onOpen }) {
   const details = useRef(null);
   const form = useRef(null);
   const result = useRef(null);
@@ -87,7 +88,8 @@ function GameDetails({ fields, busy, error, onSubmit, onEdit, hidden }) {
     field?.focus();
   }, [error]);
   return (
-    <details ref={details} id="details" className="panel" open hidden={hidden}>
+    <details ref={details} id="details" className="panel" open={open} hidden={hidden}
+      onToggle={(event) => onOpen(event.currentTarget.open)}>
       <summary className="panel-heading details-heading">Game details</summary>
       <form ref={form} id="metadata" className="game-details" autoComplete="off" onSubmit={onSubmit}>
         {metadata.map((name) => (
@@ -154,8 +156,11 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [fieldError, setFieldError] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(true);
   const [promotion, setPromotion] = useState(null);
   const [pgnText, setPgnText] = useState(null);
+  const [dialogTarget, setDialogTarget] = useState(null);
+  const interactionLocked = busy || Boolean(promotion) || pgnText !== null;
   const messageNode = useRef(null);
   const { history, fields, id, issue } = record;
   const lastMove = history[ply - 1];
@@ -169,20 +174,21 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
   const destinations = selected ? chess.moves({ square: selected, verbose: true }).map((move) => move.to) : [];
   const notice = importError ? { text: importError, failed: true } : message;
 
-  useImperativeHandle(ref, () => ({ dirty, busy: busy || Boolean(promotion) || pgnText !== null }), [dirty, busy, promotion, pgnText]);
+  useImperativeHandle(ref, () => ({ dirty, busy: interactionLocked }), [dirty, interactionLocked]);
 
   useLayoutEffect(() => {
-    if (importError) messageNode.current.scrollIntoView({ block: 'nearest' });
+    if (importError) messageNode.current?.scrollIntoView({ block: 'nearest' });
   }, [importError]);
 
-  const stepWithKey = useEffectEvent((event) => {
-    if (busy || issue || promotion || pgnText !== null || event.altKey || event.ctrlKey || event.metaKey ||
-      event.target.closest('input, select, textarea, [role="combobox"], [contenteditable]')) return;
+  function handleStepKey(event) {
+    if (interactionLocked || issue || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.closest?.('input, select, textarea, [role="combobox"], [role="separator"], [contenteditable]')) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
       goTo(ply + (event.key === 'ArrowLeft' ? -1 : 1));
     }
-  });
+  }
+  const stepWithKey = useEffectEvent(handleStepKey);
 
   useEffect(() => {
     const handle = (event) => stepWithKey(event);
@@ -202,20 +208,24 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
   }
 
   function goTo(target) {
-    if (busy || issue) return;
+    if (interactionLocked || issue) return;
+    showPosition(target);
+  }
+
+  function showPosition(target) {
     const next = Math.max(0, Math.min(history.length, target));
     setPly(next);
     setSelected(null);
     if (soundEnabled && Math.abs(next - ply) === 1) playMoveSound(history[Math.max(next, ply) - 1]);
   }
 
-  function commitMove(move) {
+  function commitMove(move, origin = window) {
     const next = history[ply];
     if (next && next.from === move.from && next.to === move.to && next.promotion === move.promotion) {
-      goTo(ply + 1);
+      showPosition(ply + 1);
       return;
     }
-    if (next && !window.confirm('Replace the rest of the game with this move?')) return;
+    if (next && !origin.confirm('Replace the rest of the game with this move?')) return;
 
     const outcome = ending(new Chess(move.after));
     const recalculate = outcome || (next && record.automatic);
@@ -232,25 +242,28 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
     if (soundEnabled) playMoveSound(move);
   }
 
-  function play(from, to) {
-    if (busy || promotion || issue) return;
+  function play(from, to, origin = document) {
+    if (interactionLocked || issue) return;
     const choices = chess.moves({ square: from, verbose: true }).filter((move) => move.to === to);
     if (!choices.length) return;
-    if (choices[0].promotion) setPromotion(choices);
-    else commitMove(choices[0]);
+    if (choices[0].promotion) {
+      setDialogTarget({ panel: 'board', doc: origin });
+      setPromotion(choices);
+    } else commitMove(choices[0], origin.defaultView);
   }
 
   function choosePromotion(piece) {
     const move = promotion?.find((choice) => choice.promotion === piece);
     setPromotion(null);
-    if (move) commitMove(move);
+    setDialogTarget(null);
+    if (move?.before === chess.fen()) commitMove(move, dialogTarget?.doc.defaultView);
     else setSelected(null);
   }
 
-  function selectSquare(square) {
-    if (busy) return;
+  function selectSquare(square, origin) {
+    if (interactionLocked || issue) return;
     if (chess.get(square)?.color === chess.turn()) setSelected(selected === square ? null : square);
-    else if (selected) play(selected, square);
+    else if (selected) play(selected, square, origin);
   }
 
   function editField(name, value) {
@@ -265,18 +278,19 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
     return id !== null && !dirty ? record.original : writePgn(record.tags, history, fields);
   }
 
-  function viewPgn() {
+  function viewPgn(event) {
     try {
       setPgnText(pgn());
+      setDialogTarget({ panel: 'game', doc: event.currentTarget.ownerDocument });
     } catch (error) {
       showError(error);
     }
   }
 
-  function exportPgn() {
+  function exportPgn(event) {
     try {
       const url = URL.createObjectURL(new Blob([pgn()], { type: 'application/x-chess-pgn;charset=utf-8' }));
-      const link = document.createElement('a');
+      const link = event.currentTarget.ownerDocument.createElement('a');
       link.href = url;
       link.download = id === null ? 'chess-station.pgn' : 'chess-station-' + id + '.pgn';
       link.click();
@@ -288,7 +302,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
 
   async function save(event) {
     event.preventDefault();
-    if (busy || issue || (id !== null && !dirty)) return;
+    if (interactionLocked || issue || (id !== null && !dirty)) return;
     clearMessages();
     try {
       const source = pgn();
@@ -305,8 +319,8 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
     }
   }
 
-  async function remove() {
-    if (busy || id === null || !window.confirm('Delete this game?')) return;
+  async function remove(event) {
+    if (interactionLocked || id === null || !event.currentTarget.ownerDocument.defaultView.confirm('Delete this game?')) return;
     clearMessages();
     setBusy(true);
     try {
@@ -319,38 +333,53 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
     }
   }
 
+  function windowClosed(panel) {
+    if (panel === 'board') {
+      setPromotion(null);
+      setSelected(null);
+    }
+    if (panel === 'game') setPgnText(null);
+    setDialogTarget((current) => current?.panel === panel ? null : current);
+  }
   const board = {
-    position: chess.board(), flipped, selected, destinations, lastMove, checked, locked: busy, side: chess.turn(),
+    position: chess.board(), flipped, selected, destinations, lastMove, checked, locked: interactionLocked, side: chess.turn(),
     onSelect: selectSquare, onDrop: play, onWheelStep: (step) => goTo(ply + step), tabSquare, onTabSquare,
   };
+  const gamePanel = (
+    <div className="game-panel-content">
+      <GameHeading fields={fields} tags={record.tags} id={id} />
+      <div className="game-sidebar">
+        <p id="unsupported-message" className="message" hidden={!issue}>{issue && 'This game cannot be edited. ' + issue}</p>
+        <EditorActions busy={interactionLocked} issue={issue} id={id} dirty={dirty} onFlip={() => setFlipped(!flipped)}
+          onView={viewPgn} onExport={exportPgn} onImport={onImport} onDelete={remove} />
+        <p id="editor-message" className={notice?.failed ? 'message message-error' : 'message'} role="status"
+          hidden={!notice} ref={messageNode}>{notice?.text}</p>
+        <GameDetails fields={fields} busy={interactionLocked} error={fieldError} onSubmit={save} onEdit={editField}
+          hidden={Boolean(issue)} open={detailsOpen} onOpen={setDetailsOpen} />
+      </div>
+    </div>
+  );
+  const dialogs = <EditorDialogs promotion={promotion} onPromotion={choosePromotion} pgn={pgnText}
+    onClosePgn={() => { setPgnText(null); setDialogTarget(null); }} />;
   return (
     <>
-      <section id="editor" aria-labelledby="editor-title">
-        <div id="editor-layout" className={issue ? 'editor-layout editor-layout-unsupported' : 'editor-layout'}>
-          <GameHeading fields={fields} tags={record.tags} id={id} />
-          {!issue && (
-            <EditorWorkspace board={board} position={position} history={history} ply={ply} busy={busy} onStep={goTo}
-              engineEnabled={engineEnabled} onEngineEnabled={onEngineEnabled} settings={settings} onSettings={onSettings}
-              openingEnabled={openingEnabled} onOpeningEnabled={onOpeningEnabled} />
-          )}
-          <div className="game-sidebar">
-            <p id="unsupported-message" className="message" hidden={!issue}>{issue && 'This game cannot be edited. ' + issue}</p>
-            <EditorActions busy={busy} issue={issue} id={id} dirty={dirty} onFlip={() => setFlipped(!flipped)}
-              onView={viewPgn} onExport={exportPgn} onImport={onImport} onDelete={remove} />
-            <p id="editor-message" className={notice?.failed ? 'message message-error' : 'message'} role="status"
-              hidden={!notice} ref={messageNode}>{notice?.text}</p>
-            <GameDetails fields={fields} busy={busy} error={fieldError} onSubmit={save} onEdit={editField} hidden={Boolean(issue)} />
-          </div>
-        </div>
+      <section id="editor" aria-label="Game editor">
+        {issue ? <div id="editor-layout" className="editor-layout-unsupported">{gamePanel}</div> :
+          <EditorWorkspace board={board} position={position} history={history} ply={ply} busy={interactionLocked} onStep={goTo}
+            gamePanel={gamePanel} onWindowClosed={windowClosed} onWindowKey={handleStepKey}
+            engineEnabled={engineEnabled} onEngineEnabled={onEngineEnabled} settings={settings} onSettings={onSettings}
+            openingEnabled={openingEnabled} onOpeningEnabled={onOpeningEnabled} />}
       </section>
-      <EditorDialogs promotion={promotion} onPromotion={choosePromotion} pgn={pgnText} onClosePgn={() => setPgnText(null)} />
+      {dialogTarget?.doc && dialogTarget.doc !== document ? createPortal(dialogs, dialogTarget.doc.body) : dialogs}
     </>
   );
 }
 
 function EditorActions({ busy, issue, id, dirty, onFlip, onView, onExport, onImport, onDelete }) {
+  const input = useRef(null);
   return (
     <div id="editor-actions" className="editor-actions" role="group" aria-label="Game actions">
+      <input ref={input} type="file" accept=".pgn,application/x-chess-pgn" hidden onChange={onImport} />
       <button type="submit" form="metadata" className="primary-link" id="save-game" aria-label="Save game" title={busy ? 'Please wait…' : 'Save game'}
           hidden={Boolean(issue)} disabled={busy || (id !== null && !dirty)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M7 3v6h10V3M7 21v-8h10v8" /></svg>
@@ -364,7 +393,7 @@ function EditorActions({ busy, issue, id, dirty, onFlip, onView, onExport, onImp
       <button type="button" id="export-pgn" disabled={busy} onClick={onExport} aria-label="Export PGN" title="Export PGN">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
       </button>
-      <button type="button" disabled={busy} onClick={onImport} aria-label="Import PGN" title="Import PGN">
+      <button type="button" disabled={busy} onClick={() => input.current.click()} aria-label="Import PGN" title="Import PGN">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4" /></svg>
       </button>
       <button type="button" id="delete-game" hidden={id === null} disabled={busy} onClick={onDelete} className="danger-button" aria-label="Delete game" title="Delete game">

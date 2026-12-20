@@ -1,0 +1,524 @@
+body:has(.dock-workspace) .workspace {
+  --workspace-gap: 0.75rem;
+}
+
+.dock-workspace {
+  min-inline-size: 0;
+}
+
+#dock-header-control:empty {
+  display: none;
+}
+
+#dock-options {
+  position: fixed;
+  z-index: 20;
+  inset-block-start: calc(var(--header-height) + 0.375rem);
+  inset-inline-end: var(--page-gutter);
+  inline-size: min(34rem, calc(100% - 2 * var(--page-gutter)));
+  max-block-size: calc(100dvh - var(--header-height) - 1rem);
+  overflow: auto;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.75rem 2rem var(--board-shadow);
+}
+
+.dock-panel-header svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dock-options {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  background: var(--panel);
+}
+
+.dock-options fieldset {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.dock-options legend {
+  margin-block-end: 0.35rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.dock-visibility label,
+.dock-visibility-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.dock-visibility input {
+  accent-color: var(--accent);
+  min-block-size: auto;
+  margin: 0;
+}
+
+.dock-options button,
+.dock-options select {
+  min-block-size: 2rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.85rem;
+}
+
+.dock-move > div {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.dock-root {
+  display: grid;
+  block-size: max(34rem, var(--dock-min-height), calc(100svh - var(--header-height) - 2 * var(--workspace-gap)));
+  min-inline-size: 0;
+}
+
+.dock-split {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.dock-split[data-axis="horizontal"] {
+  grid-template-columns: minmax(var(--dock-min-first), var(--dock-first)) 10px minmax(var(--dock-min-second), var(--dock-second));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.dock-split[data-axis="vertical"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--dock-min-first), var(--dock-first)) 10px minmax(var(--dock-min-second), var(--dock-second));
+}
+
+.dock-splitter {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 0;
+  touch-action: none;
+  cursor: col-resize;
+}
+
+.dock-split[data-axis="vertical"] > .dock-splitter {
+  cursor: row-resize;
+}
+
+.dock-splitter::after {
+  position: absolute;
+  inset: 20% 3px;
+  border-radius: 3px;
+  background: var(--line);
+  content: "";
+}
+
+.dock-split[data-axis="vertical"] > .dock-splitter::after {
+  inset: 3px 20%;
+}
+
+.dock-splitter:hover::after,
+.dock-splitter:focus-visible::after,
+.dock-splitter:active::after {
+  background: var(--accent);
+}
+
+.dock-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.dock-panel[data-panel="board"] {
+  background: transparent;
+}
+
+.dock-panel[data-panel="analysis"] {
+  --analysis-summary-height: 2.75rem;
+  --analysis-padding: 0.25rem;
+  --variation-padding: 0.2rem;
+  --analysis-line-height: calc(0.875rem * 1.45);
+}
+
+.dock-panel[data-panel="opening"] {
+  --opening-padding: 0.35rem;
+  --opening-line-height: 1.125rem;
+}
+
+.dock-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 0.65rem;
+  min-block-size: 2.125rem;
+  padding: 0.125rem 0.35rem 0.125rem 0.5rem;
+  border-block-end: 1px solid var(--line);
+  background: var(--panel-heading);
+}
+
+.dock-panel-header[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+}
+
+.dock-panel-header h2 {
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.dock-panel-caption,
+.dock-panel-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dock-panel-caption {
+  flex: none;
+}
+
+.dock-panel-controls {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+
+.dock-panel-header .panel-toggle {
+  min-block-size: 0;
+  flex: none;
+  margin-inline-start: 0.15rem;
+}
+
+.dock-panel-header .turn {
+  margin: 0 0.75rem 0 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.dock-panel-header .dock-icon[aria-expanded="true"] {
+  background: var(--analysis-selected);
+  color: var(--selected-text);
+}
+
+.dock-panel-header .dock-grip {
+  flex: none;
+  color: var(--muted);
+  stroke-width: 2.5;
+}
+
+.dock-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-block-size: 1.65rem;
+  inline-size: 1.65rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.dock-icon:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.dock-panel-body {
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.dock-panel[data-panel="board"] .dock-panel-body {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  padding: 0.375rem;
+}
+
+.dock-panel .board-frame {
+  inline-size: min(100%, calc(100cqh + var(--gauge-width) + var(--gauge-gap)));
+  margin-inline: auto;
+}
+
+.dock-panel .game-panel-content {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.dock-panel .editor-actions {
+  flex-wrap: wrap;
+}
+
+.dock-panel .editor-actions button {
+  flex: 1 1 1.8rem;
+  min-block-size: 2.1rem;
+  max-inline-size: 2.75rem;
+  margin-inline-start: 0;
+}
+
+.dock-panel .game-details {
+  gap: 0.5rem;
+}
+
+.dock-panel .panel,
+.dock-panel .analysis-panel,
+.dock-panel .opening-panel {
+  border: 0;
+  border-radius: 0;
+}
+
+.dock-panel:is([data-panel="analysis"], [data-panel="opening"]) .dock-panel-body {
+  background: var(--analysis-bg);
+}
+
+.dock-panel .opening-panel {
+  background: inherit;
+}
+
+.dock-panel .opening-body {
+  background: inherit;
+}
+
+.dock-panel .analysis-variants {
+  gap: 0.75rem;
+}
+
+.dock-panel .analysis-lines {
+  padding-inline-end: 0.25rem;
+}
+
+.dock-panel .game-sidebar .panel {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.dock-panel[data-panel="moves"] .dock-panel-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dock-panel .moves-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.dock-panel .moves-panel > .history-controls {
+  flex: none;
+}
+
+.dock-panel .moves-panel > :is(.moves, .moves-empty) {
+  flex: 1;
+  min-block-size: 0;
+  block-size: auto;
+}
+
+.dock-panel[data-drop]::after {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--accent) 23%, transparent);
+  pointer-events: none;
+  content: "";
+}
+
+.dock-panel[data-drop="left"]::after { inset-inline-end: 50%; }
+.dock-panel[data-drop="right"]::after { inset-inline-start: 50%; }
+.dock-panel[data-drop="top"]::after { inset-block-end: 50%; }
+.dock-panel[data-drop="bottom"]::after { inset-block-start: 50%; }
+
+.dock-window {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  block-size: 100dvh;
+  min-block-size: 0;
+  padding: 0.5rem;
+}
+
+:root:has(.dock-window) {
+  scrollbar-gutter: auto;
+}
+
+@media (forced-colors: active) {
+  .dock-splitter::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .dock-splitter:is(:hover, :focus-visible, :active)::after {
+    background: Highlight;
+  }
+
+  .dock-panel[data-drop]::after {
+    border-color: Highlight;
+    background: transparent;
+  }
+}
+
+@media (min-width: 64.01rem) {
+  :root:has(.dock-workspace) {
+    scrollbar-gutter: auto;
+  }
+
+  .dock-root {
+    container-type: size;
+  }
+
+  .dock-split[data-automatic="sidebar"] {
+    grid-template-columns: min(clamp(13rem, 17vw, 15rem), calc(100% - var(--dock-min-second) - 10px)) 10px minmax(0, 1fr);
+  }
+
+  .dock-split[data-automatic="board"] {
+    grid-template-columns: minmax(144px, min(calc(100cqh - 1.5rem), calc(100% - max(15rem, var(--dock-min-second)) - 10px))) 10px minmax(0, 1fr);
+  }
+
+  .dock-split:is([data-automatic="analysis"], [data-automatic="opening"]) {
+    grid-template-rows: max-content 10px minmax(0, 1fr);
+  }
+
+  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] {
+    --analysis-visible-lines: 3;
+    --analysis-notation-height: calc(var(--analysis-visible-lines) * var(--analysis-line-height));
+    --analysis-list-height: calc(var(--analysis-notation-height) + 2 * var(--variation-padding));
+  }
+
+  .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(.analysis-variants:not(.is-expanded)) {
+    --analysis-visible-lines: 1;
+  }
+
+  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] > .dock-panel-body {
+    flex: none;
+    block-size: calc(var(--analysis-summary-height) + 2 * var(--analysis-padding) + max(2rem, var(--analysis-list-height)));
+  }
+
+  .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(#engine-settings:not([hidden])) > .dock-panel-body {
+    block-size: auto;
+    max-block-size: min(18rem, calc(100cqh - 12rem));
+  }
+
+  .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(#analysis-body[hidden]):has(#engine-settings[hidden]) > .dock-panel-body,
+  .dock-split[data-automatic="opening"] > [data-panel="opening"]:has(#opening-body[hidden]) > .dock-panel-body {
+    block-size: 0;
+  }
+
+  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] .analysis-lines {
+    min-block-size: var(--analysis-list-height);
+  }
+
+  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] .analysis-lines li:only-child .variation-moves {
+    min-block-size: var(--analysis-notation-height);
+  }
+
+  .dock-split[data-automatic="opening"] > [data-panel="opening"] {
+    --opening-notation-height: calc(2 * var(--opening-line-height));
+  }
+
+  .dock-split[data-automatic="opening"] > [data-panel="opening"] > .dock-panel-body {
+    flex: none;
+    block-size: calc(var(--opening-notation-height) + 2 * var(--opening-padding));
+  }
+
+  .dock-split[data-automatic="opening"] > [data-panel="opening"] .opening-name {
+    min-block-size: var(--opening-notation-height);
+  }
+}
+
+@media (max-width: 64rem) {
+  .dock-root {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    block-size: auto;
+  }
+
+  .dock-root .dock-split {
+    display: contents;
+  }
+
+  .dock-root .dock-splitter {
+    display: none;
+  }
+
+  .dock-root .dock-panel-body {
+    overflow: visible;
+  }
+
+  .dock-root .dock-panel[data-panel="board"] .dock-panel-body {
+    container-type: normal;
+  }
+
+  .dock-root .board-frame {
+    inline-size: min(100%, var(--board-frame-width), 40rem);
+  }
+
+  .dock-root .dock-icon {
+    inline-size: 2rem;
+    min-block-size: 2rem;
+  }
+
+  .dock-root .moves-panel > :is(.moves, .moves-empty) {
+    flex: none;
+    block-size: calc(5 * var(--move-row-height));
+  }
+
+  .dock-default .dock-panel[data-panel="game"] {
+    order: 1;
+  }
+}
+
+@media (max-width: 22rem) {
+  body:has(.dock-workspace) .header-actions :is(.dock-layout-toggle, .sound-toggle, .select-trigger.select-trigger-icon, .theme-control select) {
+    inline-size: 1.8rem;
+  }
+
+  body:has(.dock-workspace) .header-actions .nav-link {
+    font-size: 0.8rem;
+  }
+
+  body:has(.dock-workspace) .wordmark .header-label {
+    font-size: 0.8rem;
+  }
+
+  body:has(.dock-workspace) .wordmark-icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+}
