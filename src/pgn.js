@@ -11,6 +11,21 @@ const defaultTags = {
 };
 export const editableTags = ['White', 'Black', 'Event', 'Date', 'Result'];
 
+export function terminalResult(chess) {
+  if (chess.isCheckmate()) return chess.turn() === 'w' ? '0-1' : '1-0';
+  return chess.isStalemate() ? '1/2-1/2' : null;
+}
+
+function validateTerminalResult(chess, result) {
+  const expected = terminalResult(chess);
+  if (expected && result && expected !== result) {
+    const error = new Error('The game result must be ' + expected + ' after checkmate or stalemate.');
+    error.field = 'Result';
+    throw error;
+  }
+  return expected;
+}
+
 const results = ['1-0', '0-1', '1/2-1/2', '*'];
 const tagPattern = /^\[[ \t]*([A-Za-z]+)[ \t]+"([^"\\\p{Cc}]+)"[ \t]*\](?=$|\s|\[)/u;
 const datePattern = /^(?:[0-9]{4}|\?{4})\.(?:[0-9]{2}|\?{2})\.(?:[0-9]{2}|\?{2})$/;
@@ -88,7 +103,8 @@ export function readPgnHeaders(pgn) {
 
 export function readPgn(pgn) {
   const { tags, moves } = readPgnHeaders(pgn);
-  if (tags.has('SetUp') || tags.has('FEN') || (tags.has('Variant') && tags.get('Variant') !== 'Standard')) {
+  if ((tags.has('SetUp') && tags.get('SetUp') !== '0') || tags.has('FEN') ||
+      (tags.has('Variant') && tags.get('Variant') !== 'Standard')) {
     throw new Error('Only standard chess games from the initial position can be edited.');
   }
   if (/[{}();!?$%[\]]|--/.test(moves)) {
@@ -106,7 +122,8 @@ export function readPgn(pgn) {
   } catch {
     throw new Error('The PGN contains invalid move notation or an illegal move.');
   }
-  tags.set('Result', result ?? marker ?? '*');
+  const outcome = validateTerminalResult(chess, result ?? marker);
+  tags.set('Result', result ?? marker ?? outcome ?? '*');
   return { tags, history: chess.history({ verbose: true }) };
 }
 
@@ -138,6 +155,7 @@ export function writePgn(tags, history, fields) {
     validateTag(name, tag, true);
     headers.set(name, tag);
   }
+  validateTerminalResult(new Chess(history.at(-1)?.after), headers.get('Result'));
 
   const tokens = history.flatMap((move, index) => {
     return index % 2 === 0 ? [`${index / 2 + 1}.`, move.san] : [move.san];

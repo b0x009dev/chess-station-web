@@ -1,8 +1,17 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { automaticSize, defaultArrangement, defaultLayout, movePanel, panelIds, panelTitles, readLayout, resizeSplit, saveLayout, upgradeLayout } from './dock-layout.js';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
+import { automaticSize, defaultArrangement, defaultLayout, movePanel, panelIds, panelTitles, readLayout, resizeSplit, saveLayout } from './dock-layout.js';
 
 const edges = [['left', 'Left of'], ['right', 'Right of'], ['top', 'Above'], ['bottom', 'Below']];
+const panelMinimums = {
+  game: { width: 176, height: 96 },
+  board: { width: 176, height: 152 },
+  analysis: { width: 224, height: 96 },
+  opening: { width: 192, height: 84 },
+  captures: { width: 136, height: 124 },
+  moves: { width: 224, height: 152 },
+  graph: { width: 192, height: 152 },
+};
 
 function openPanelWindow(id) {
   const popup = window.open('', '_blank', 'popup,width=700,height=680');
@@ -36,7 +45,7 @@ function dropEdge(event) {
 
 function minimumSize(node, visible) {
   if (typeof node === 'string') {
-    return visible.includes(node) ? { width: 144, height: node === 'board' ? 152 : node === 'opening' ? 84 : 96 } : null;
+    return visible.includes(node) ? panelMinimums[node] : null;
   }
   const first = minimumSize(node.first, visible);
   const second = minimumSize(node.second, visible);
@@ -90,7 +99,7 @@ function DockPanel({ id, content, header, floating, locked, drag, drop, onDrag, 
         }} onDragEnd={() => onDrag(null)}>
         <div className="dock-panel-caption">
           {!floating && <svg className="dock-grip" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h1m4 0h1M5 8h1m4 0h1M5 13h1m4 0h1" /></svg>}
-          <h2>{title}</h2>
+          <h2 title={title}>{title}</h2>
           {header?.toggle}
         </div>
         <div className="dock-panel-controls">
@@ -187,15 +196,16 @@ function LayoutControls({ visible, hidden, windows, locked, onShow, onHide, onMo
 }
 
 export function DockWorkspace({ panels, headers, locked, onWindowClosed, onWindowKey }) {
-  const [storedLayout, setStoredLayout] = useState(readLayout);
-  const layout = useMemo(() => upgradeLayout(storedLayout), [storedLayout]);
+  const [layout, setLayout] = useState(readLayout);
   const [windows, setWindows] = useState({});
   const [options, setOptions] = useState(false);
   const [notice, setNotice] = useState('');
   const [drag, setDrag] = useState(null);
   const [drop, setDrop] = useState(null);
+  const [workspaceWidth, setWorkspaceWidth] = useState(0);
   const windowsRef = useRef({});
   const layoutControl = useRef(null);
+  const workspace = useRef(null);
   const sweepWindows = useEffectEvent(() => {
     for (const [id, popup] of Object.entries(windowsRef.current)) {
       if (popup.closed) returnPanel(id);
@@ -207,9 +217,14 @@ export function DockWorkspace({ panels, headers, locked, onWindowClosed, onWindo
 
   useEffect(() => { saveLayout(layout); }, [layout]);
 
-  function setLayout(update) {
-    setStoredLayout((current) => typeof update === 'function' ? update(upgradeLayout(current)) : update);
-  }
+  useLayoutEffect(() => {
+    const element = workspace.current;
+    const measure = () => setWorkspaceWidth(element.clientWidth);
+    measure();
+    const observer = new ResizeObserver(() => flushSync(measure));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!options) return;
@@ -300,6 +315,8 @@ export function DockWorkspace({ panels, headers, locked, onWindowClosed, onWindo
   }
 
   const visible = panelIds.filter((id) => !layout.hidden.includes(id) && !windows[id]);
+  const minimum = minimumSize(layout.tree, visible);
+  const compact = window.matchMedia('(max-width: 64rem)').matches || workspaceWidth < (minimum?.width ?? 0);
   function panel(id, floating = false) {
     return <DockPanel key={id} id={id} content={panels[id]} header={headers[id]} floating={floating} locked={locked}
       drag={drag} drop={drop} onDrag={(next) => { setDrag(next); setDrop(null); }} onDropTarget={setDrop}
@@ -329,7 +346,7 @@ export function DockWorkspace({ panels, headers, locked, onWindowClosed, onWindo
   }
 
   return (
-    <div className="dock-workspace" id="editor-layout">
+    <div className="dock-workspace" id="editor-layout" ref={workspace}>
       {createPortal(<div ref={layoutControl}>
         <button type="button" className="dock-layout-toggle" aria-label="Layout" title="Layout"
           aria-expanded={options} aria-controls="dock-options" onClick={() => setOptions(!options)}>
@@ -342,7 +359,7 @@ export function DockWorkspace({ panels, headers, locked, onWindowClosed, onWindo
       </div>, document.getElementById('dock-header-control'))}
       {notice && <p className="message" role="status">{notice}</p>}
       <div className={defaultArrangement(layout.tree) ? 'dock-root dock-default' : 'dock-root'}
-        style={{ '--dock-min-height': (minimumSize(layout.tree, visible)?.height ?? 0) + 'px' }}>
+        data-compact={compact || undefined} style={{ '--dock-min-height': (minimum?.height ?? 0) + 'px' }}>
         {render(layout.tree) ?? <p className="message">All panels are hidden or in separate windows. Use Layout to restore them.</p>}
       </div>
       {Object.entries(windows).filter(([, popup]) => !popup.closed).map(([id, popup]) => createPortal(panel(id, true), popup.document.body, id))}

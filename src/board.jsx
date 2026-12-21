@@ -1,4 +1,4 @@
-import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PieceSetContext } from './themes.js';
 
@@ -35,6 +35,15 @@ export function Board({ position, flipped, selected, destinations, lastMove, che
     onWheelStep(Math.sign(event.deltaY));
   });
 
+  function cancelDrag() {
+    if (!pointer.current) return;
+    pointer.current = null;
+    dragged.current = true;
+    setGhost(null);
+  }
+
+  useLayoutEffect(cancelDrag, [lastMove, flipped, locked]);
+
   useEffect(() => {
     const element = board.current;
     const doc = element.ownerDocument;
@@ -60,17 +69,21 @@ export function Board({ position, flipped, selected, destinations, lastMove, che
     function finish(event) {
       const current = pointer.current;
       if (event.pointerId !== current?.id) return;
-      pointer.current = null;
-      if (!current.size) return;
-      dragged.current = true;
-      setGhost(null);
+      if (!current.size) {
+        pointer.current = null;
+        return;
+      }
+      cancelDrag();
       const cell = doc.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]');
-      if (event.type === 'pointerup' && cell && element.contains(cell)) drop(current.from, cell.dataset.square, doc);
+      if (cell && element.contains(cell)) drop(current.from, cell.dataset.square, doc);
     }
 
     view.addEventListener('pointermove', move, { signal });
     view.addEventListener('pointerup', finish, { signal });
-    view.addEventListener('pointercancel', finish, { signal });
+    view.addEventListener('pointercancel', (event) => {
+      if (event.pointerId === pointer.current?.id) cancelDrag();
+    }, { signal });
+    view.addEventListener('blur', cancelDrag, { signal });
     element.addEventListener('wheel', (event) => wheel(event), { passive: false, signal });
     return () => controller.abort();
   }, []);

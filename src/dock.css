@@ -88,12 +88,6 @@ body:has(.dock-workspace) .workspace {
   color: var(--muted);
 }
 
-.dock-root {
-  display: grid;
-  block-size: max(34rem, var(--dock-min-height), calc(100svh - var(--header-height) - 2 * var(--workspace-gap)));
-  min-inline-size: 0;
-}
-
 .dock-split {
   display: grid;
   min-inline-size: 0;
@@ -170,7 +164,6 @@ body:has(.dock-workspace) .workspace {
 
 .dock-panel-header {
   display: flex;
-  flex-wrap: wrap;
   flex: none;
   align-items: center;
   justify-content: space-between;
@@ -187,8 +180,10 @@ body:has(.dock-workspace) .workspace {
 }
 
 .dock-panel-header h2 {
-  flex: none;
+  min-inline-size: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.8rem;
   font-weight: 650;
@@ -202,28 +197,19 @@ body:has(.dock-workspace) .workspace {
 }
 
 .dock-panel-caption {
-  flex: none;
+  flex: 1;
+  min-inline-size: 0;
 }
 
 .dock-panel-controls {
+  flex: none;
   justify-content: flex-end;
-  margin-inline-start: auto;
-  flex-wrap: wrap;
-  max-inline-size: 100%;
 }
 
 .dock-panel-header .panel-toggle {
   min-block-size: 0;
   flex: none;
   margin-inline-start: 0.15rem;
-}
-
-.dock-panel-header .turn {
-  margin: 0 0.75rem 0 0;
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: normal;
 }
 
 .dock-panel-header .dock-icon[aria-expanded="true"] {
@@ -279,24 +265,41 @@ body:has(.dock-workspace) .workspace {
   padding: 0.75rem;
 }
 
+.dock-panel[data-panel="game"] .dock-panel-body {
+  container-type: inline-size;
+}
+
 .dock-panel .editor-actions {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-inline-size: 14rem;
 }
 
 .dock-panel .editor-actions button {
-  flex: 1 1 1.8rem;
-  min-block-size: 2.1rem;
-  max-inline-size: 2.75rem;
-  margin-inline-start: 0;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+}
+
+@container (max-width: 11.75rem) {
+  .dock-panel .editor-actions {
+    grid-template-columns: repeat(3, 2.125rem);
+    max-inline-size: 6.875rem;
+  }
+}
+
+@container (max-width: 8.5rem) {
+  .dock-panel .editor-actions {
+    grid-template-columns: repeat(2, 2.125rem);
+    max-inline-size: 4.5rem;
+  }
 }
 
 .dock-panel .game-details {
   gap: 0.5rem;
 }
 
-.dock-panel .panel,
-.dock-panel .analysis-panel,
-.dock-panel .opening-panel {
+.dock-panel .panel {
   border: 0;
   border-radius: 0;
 }
@@ -306,11 +309,9 @@ body:has(.dock-workspace) .workspace {
 }
 
 .dock-panel .opening-panel {
-  background: inherit;
-}
-
-.dock-panel .opening-body {
-  background: inherit;
+  max-block-size: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
 }
 
 .dock-panel .analysis-variants {
@@ -329,14 +330,100 @@ body:has(.dock-workspace) .workspace {
 .dock-panel[data-panel="moves"] .dock-panel-body {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+}
+
+.dock-panel[data-panel="captures"] .dock-panel-body {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.dock-panel[data-panel="graph"] .dock-panel-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-evaluation {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 5rem;
+  gap: 0.35rem;
+  padding: 0.45rem;
+}
+
+.graph-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dock-panel-header .graph-run:not(:disabled) {
+  color: var(--graph-play);
+}
+
+.dock-panel-header .graph-run.is-running:not(:disabled) {
+  color: var(--graph-stop);
+}
+
+.dock-panel-header .graph-run svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: currentColor;
+  stroke: none;
+}
+
+.graph-content {
+  display: flex;
+  flex: 1;
+  min-block-size: 3rem;
+  gap: 0.35rem;
+}
+
+.graph-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
+.evaluation-chart {
+  flex: 1;
+  min-inline-size: 0;
+  inline-size: 100%;
+  background: linear-gradient(var(--panel-heading) 50%, var(--control-bg) 50%);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.graph-zero, .graph-cursor, .graph-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.graph-line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graph-cursor {
+  stroke: var(--text);
 }
 
 .dock-panel .moves-panel {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-block-size: 0;
+  min-block-size: calc(4.75rem + 1px + var(--move-row-height));
 }
 
 .dock-panel .moves-panel > .history-controls {
@@ -393,114 +480,173 @@ body:has(.dock-workspace) .workspace {
   }
 }
 
+.dock-root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  block-size: auto;
+  min-inline-size: 0;
+  overflow-x: clip;
+}
+
+.dock-root .dock-split {
+  display: contents;
+}
+
+.dock-root .dock-splitter {
+  display: none;
+}
+
+.dock-root .dock-panel-body {
+  overflow: visible;
+}
+
+.dock-root .dock-panel[data-panel="board"] .dock-panel-body {
+  container-type: normal;
+}
+
+.dock-root .board-frame {
+  inline-size: min(100%, var(--board-frame-width), 40rem);
+}
+
+.dock-root .dock-icon {
+  inline-size: 2rem;
+  min-block-size: 2rem;
+}
+
+.dock-root .moves-panel > :is(.moves, .moves-empty) {
+  flex: none;
+  block-size: calc(5 * var(--move-row-height));
+}
+
+.dock-root .graph-content {
+  flex: none;
+  block-size: 8rem;
+}
+
+.dock-default .dock-panel[data-panel="game"] {
+  order: 1;
+}
+
 @media (min-width: 64.01rem) {
   :root:has(.dock-workspace) {
     scrollbar-gutter: auto;
   }
 
-  .dock-root {
+  .dock-root:not([data-compact]) {
+    display: grid;
+    gap: 0;
+    block-size: max(34rem, var(--dock-min-height), calc(100svh - var(--header-height) - 2 * var(--workspace-gap)));
     container-type: size;
   }
 
-  .dock-split[data-automatic="sidebar"] {
+  .dock-root:not([data-compact]) .dock-split {
+    display: grid;
+  }
+
+  .dock-root:not([data-compact]) .dock-splitter {
+    display: block;
+  }
+
+  .dock-root:not([data-compact]) .dock-panel-body {
+    overflow: auto;
+  }
+
+  .dock-root:not([data-compact]) .dock-panel[data-panel="board"] .dock-panel-body {
+    container-type: size;
+  }
+
+  .dock-root:not([data-compact]) .board-frame {
+    inline-size: min(100%, calc(100cqh + var(--gauge-width) + var(--gauge-gap)));
+  }
+
+  .dock-root:not([data-compact]) .dock-icon {
+    inline-size: 1.65rem;
+    min-block-size: 1.65rem;
+  }
+
+  .dock-root:not([data-compact]) .moves-panel > :is(.moves, .moves-empty),
+  .dock-root:not([data-compact]) .graph-content {
+    flex: 1;
+    block-size: auto;
+  }
+
+  .dock-default:not([data-compact]) .dock-panel[data-panel="game"] {
+    order: 0;
+  }
+
+  .dock-root:not([data-compact]) .dock-split[data-automatic="sidebar"] {
     grid-template-columns: min(clamp(13rem, 17vw, 15rem), calc(100% - var(--dock-min-second) - 10px)) 10px minmax(0, 1fr);
   }
 
-  .dock-split[data-automatic="board"] {
-    grid-template-columns: minmax(144px, min(calc(100cqh - 1.5rem), calc(100% - max(15rem, var(--dock-min-second)) - 10px))) 10px minmax(0, 1fr);
+  .dock-root:not([data-compact]) .dock-split[data-automatic="board"] {
+    grid-template-columns: minmax(var(--dock-min-first), min(calc(100cqh - 1.5rem), calc(100% - max(16.5rem, var(--dock-min-second)) - 10px))) 10px minmax(0, 1fr);
   }
 
-  .dock-split:is([data-automatic="analysis"], [data-automatic="opening"]) {
-    grid-template-rows: max-content 10px minmax(0, 1fr);
+  .dock-root:not([data-compact]) .dock-split[data-axis="horizontal"][data-automatic="captures"] {
+    grid-template-columns: minmax(var(--dock-min-first), 6.5rem) 10px minmax(var(--dock-min-second), 1fr);
   }
 
-  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] {
+  .dock-root:not([data-compact]) .dock-split[data-axis="vertical"]:is([data-automatic="analysis"], [data-automatic="opening"], [data-automatic="captures"]) {
+    grid-template-rows: minmax(0, max-content) 10px minmax(var(--dock-min-second), 1fr);
+  }
+
+  .dock-root:not([data-compact]) .dock-split[data-axis="vertical"][data-automatic="captures"] > [data-panel="captures"] > .dock-panel-body {
+    flex: 0 1 auto;
+    block-size: calc(5.5rem + 1px);
+  }
+
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"] {
     --analysis-visible-lines: 3;
     --analysis-notation-height: calc(var(--analysis-visible-lines) * var(--analysis-line-height));
     --analysis-list-height: calc(var(--analysis-notation-height) + 2 * var(--variation-padding));
   }
 
-  .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(.analysis-variants:not(.is-expanded)) {
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(.analysis-variants:not(.is-expanded)) {
     --analysis-visible-lines: 1;
   }
 
-  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] > .dock-panel-body {
-    flex: none;
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"] > .dock-panel-body {
+    flex: 0 1 auto;
     block-size: calc(var(--analysis-summary-height) + 2 * var(--analysis-padding) + max(2rem, var(--analysis-list-height)));
   }
 
-  .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(#engine-settings:not([hidden])) > .dock-panel-body {
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(#engine-settings:not([hidden])) > .dock-panel-body {
     block-size: auto;
     max-block-size: min(18rem, calc(100cqh - 12rem));
   }
 
-  .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(#analysis-body[hidden]):has(#engine-settings[hidden]) > .dock-panel-body,
-  .dock-split[data-automatic="opening"] > [data-panel="opening"]:has(#opening-body[hidden]) > .dock-panel-body {
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"]:has(#analysis-body[hidden]):has(#engine-settings[hidden]) > .dock-panel-body,
+  .dock-root:not([data-compact]) .dock-split[data-automatic="opening"] > [data-panel="opening"]:has(#opening-body[hidden]) > .dock-panel-body {
     block-size: 0;
   }
 
-  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] .analysis-lines {
-    min-block-size: var(--analysis-list-height);
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"] .analysis-lines {
+    margin-block: var(--variation-padding);
+    block-size: var(--analysis-notation-height);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 
-  .dock-split[data-automatic="analysis"] > [data-panel="analysis"] .analysis-lines li:only-child .variation-moves {
-    min-block-size: var(--analysis-notation-height);
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"] .analysis-lines li:first-child {
+    padding-block-start: 0;
   }
 
-  .dock-split[data-automatic="opening"] > [data-panel="opening"] {
+  .dock-root:not([data-compact]) .dock-split[data-automatic="analysis"] > [data-panel="analysis"] .analysis-lines li:last-child {
+    padding-block-end: 0;
+  }
+
+  .dock-root:not([data-compact]) .dock-split[data-automatic="opening"] > [data-panel="opening"] {
     --opening-notation-height: calc(2 * var(--opening-line-height));
   }
 
-  .dock-split[data-automatic="opening"] > [data-panel="opening"] > .dock-panel-body {
-    flex: none;
+  .dock-root:not([data-compact]) .dock-split[data-automatic="opening"] > [data-panel="opening"] > .dock-panel-body {
+    flex: 0 1 auto;
     block-size: calc(var(--opening-notation-height) + 2 * var(--opening-padding));
   }
 
-  .dock-split[data-automatic="opening"] > [data-panel="opening"] .opening-name {
+  .dock-root:not([data-compact]) .dock-split[data-automatic="opening"] > [data-panel="opening"] .opening-name {
     min-block-size: var(--opening-notation-height);
-  }
-}
-
-@media (max-width: 64rem) {
-  .dock-root {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    block-size: auto;
-  }
-
-  .dock-root .dock-split {
-    display: contents;
-  }
-
-  .dock-root .dock-splitter {
-    display: none;
-  }
-
-  .dock-root .dock-panel-body {
-    overflow: visible;
-  }
-
-  .dock-root .dock-panel[data-panel="board"] .dock-panel-body {
-    container-type: normal;
-  }
-
-  .dock-root .board-frame {
-    inline-size: min(100%, var(--board-frame-width), 40rem);
-  }
-
-  .dock-root .dock-icon {
-    inline-size: 2rem;
-    min-block-size: 2rem;
-  }
-
-  .dock-root .moves-panel > :is(.moves, .moves-empty) {
-    flex: none;
-    block-size: calc(5 * var(--move-row-height));
-  }
-
-  .dock-default .dock-panel[data-panel="game"] {
-    order: 1;
   }
 }
 

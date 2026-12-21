@@ -474,11 +474,6 @@ body:has(#editor:not([hidden])) .shell {
   --move-row-height: 2.1875rem;
 }
 
-.moves,
-.moves-empty {
-  block-size: calc(5 * var(--move-row-height));
-}
-
 .panel {
   min-inline-size: 0;
   overflow: hidden;
@@ -509,9 +504,17 @@ body:has(#editor:not([hidden])) .shell {
 }
 
 .turn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-block-size: 2rem;
   margin: 0;
+  padding: 0.25rem 0.5rem;
+  border-block-end: 1px solid var(--line);
   color: var(--accent);
   font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 .moves-empty {
@@ -617,9 +620,7 @@ body:has(#editor:not([hidden])) .shell {
   }
 }
 
-.analysis-panel,
-.opening-panel {
-  border-block-end: 1px solid var(--line);
+.analysis-panel {
   background: var(--panel-control-bg);
 }
 
@@ -743,9 +744,6 @@ body:has(#editor:not([hidden])) .shell {
 .analysis-summary {
   border-block-start: 1px solid var(--analysis-line);
   background: var(--analysis-secondary-bg);
-}
-
-.analysis-summary {
   align-items: center;
   min-block-size: var(--analysis-summary-height);
 }
@@ -901,6 +899,67 @@ body:has(#editor:not([hidden])) .shell {
   color: var(--muted);
 }
 
+.captured-material {
+  --capture-count-width: clamp(1rem, 7cqw, 1.25rem);
+  --capture-piece-width: clamp(1.25rem, calc((100cqw - 0.5rem) / 5 - var(--capture-count-width)), 1.75rem);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+}
+
+.captured-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  flex: 1 0 2.75rem;
+  min-block-size: 0;
+  min-inline-size: calc(5 * (var(--capture-piece-width) + var(--capture-count-width)) + 0.5rem);
+  padding: 0.125rem 0.25rem;
+}
+
+.captured-side + .captured-side {
+  border-block-start: 1px solid var(--history-line);
+}
+
+.captured-pieces {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  inline-size: 100%;
+}
+
+.captured-entry {
+  display: grid;
+  grid-template-columns: var(--capture-piece-width) var(--capture-count-width);
+  min-inline-size: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.captured-piece {
+  display: block;
+  flex: none;
+  inline-size: var(--capture-piece-width);
+  block-size: var(--capture-piece-width);
+  aspect-ratio: 1;
+  object-fit: contain;
+  user-select: none;
+}
+
+.captured-side[data-color="b"] .captured-piece {
+  filter: brightness(1.25);
+}
+
+.captured-count {
+  color: var(--muted);
+  font-size: clamp(0.625rem, 4.9cqw, 0.75rem);
+  font-variant-numeric: tabular-nums;
+}
+
 .moves {
   position: relative;
   overflow-y: auto;
@@ -1025,19 +1084,21 @@ details[open] > .details-heading::after {
 
 .editor-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 
 .editor-actions button {
   display: grid;
-  flex: 0 1 2.5rem;
-  min-block-size: 2.5rem;
+  flex: 0 0 2.125rem;
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  min-block-size: 0;
   place-items: center;
   padding: 0;
 }
 
 .danger-button {
-  margin-inline-start: 0.25rem;
   color: var(--error-text);
 }
 
@@ -1688,13 +1749,6 @@ dialog pre {
 .game-details dd {
   margin: 0;
   text-align: end;
-}
-
-@media (max-width: 76rem) {
-  .editor-actions button {
-    flex-basis: 2.75rem;
-    min-block-size: 2.75rem;
-  }
 }
 
 @media (max-width: 60rem) {

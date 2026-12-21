@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnalysisArrows, AnalysisPanel, EvaluationGauge } from './analysis.jsx';
-import { Board } from './board.jsx';
+import { Board, Piece } from './board.jsx';
 import { DockWorkspace } from './dock-workspace.jsx';
+import { EvaluationGraph, useGameEvaluation } from './evaluation-graph.jsx';
 import { loadOpenings, openingNamesByPly } from './openings.js';
 import { useAnalysis } from './use-analysis.js';
 
@@ -54,6 +55,38 @@ function MoveList({ history, active, busy, onStep }) {
   );
 }
 
+function CapturedPieces({ history, ply, flipped }) {
+  const captured = { w: {}, b: {} };
+  for (const move of history.slice(0, ply)) {
+    if (move.captured) {
+      const pieces = captured[move.color === 'w' ? 'b' : 'w'];
+      pieces[move.captured] = (pieces[move.captured] ?? 0) + 1;
+    }
+  }
+  return (
+    <div className="captured-material">
+      {(flipped ? ['b', 'w'] : ['w', 'b']).map((color) => {
+        const label = color === 'w' ? 'Captured by Black' : 'Captured by White';
+        return (
+          <div key={color} className="captured-side" data-color={color} role="group" aria-label={label} title={label}>
+            <div className="captured-pieces">
+              {[...'pnbrq'].map((type) => {
+                const count = captured[color][type] ?? 0;
+                return (
+                  <div key={type} className="captured-entry" data-piece={type} aria-hidden={!count || undefined}>
+                    {count > 0 && <Piece color={color} type={type} className="captured-piece" />}
+                    <span className="captured-count">{count > 1 ? '×' + count : ''}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function OpeningPanel({ enabled, history, ply }) {
   const [book, setBook] = useState(null);
   const [error, setError] = useState(false);
@@ -70,23 +103,29 @@ function OpeningPanel({ enabled, history, ply }) {
   const name = names[ply];
   useLayoutEffect(() => { opening.current.scrollTop = 0; }, [name, error]);
   return (
-    <section className="opening-panel" aria-label="Opening recognition">
+    <section className="opening-panel" aria-label="Opening recognition" ref={opening}>
       <div id="opening-body" className="opening-body" hidden={!enabled}>
-        <p id="opening-name" className="opening-name" ref={opening}>{name ?? (error ? 'Opening database unavailable' : '')}</p>
+        <p id="opening-name" className="opening-name">{name ?? (error ? 'Opening database unavailable' : '')}</p>
       </div>
     </section>
   );
 }
 
-export function EditorWorkspace({ board, position, history, ply, busy, onStep, gamePanel, onWindowClosed, onWindowKey,
+export function EditorWorkspace({ board, position, history, ply, busy, onStep, onFlip, gamePanel, onWindowClosed, onWindowKey,
   engineEnabled, onEngineEnabled, settings, onSettings, openingEnabled, onOpeningEnabled }) {
   const analysis = useAnalysis(position, engineEnabled, settings);
+  const graph = useGameEvaluation(history);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const { result, turn } = position;
   const status = result ? (result === '1/2-1/2' ? 'Stalemate' : 'Checkmate') : turn === 'w' ? 'White to move' : 'Black to move';
   const targets = { start: 0, previous: ply - 1, next: ply + 1, end: history.length };
   const headers = {
+    board: { controls:
+      <button type="button" id="flip-board" className="dock-icon" disabled={busy} onClick={onFlip}
+        aria-label="Flip board" title="Flip board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4m-4 4 4-4 4 4m4-4v16m-4-4 4 4 4-4" /></svg>
+      </button> },
     analysis: { toggle:
       <label className="panel-toggle" title="Enable analysis">
         <input id="engine-toggle" type="checkbox" aria-label="Analysis" aria-controls="analysis-body" checked={engineEnabled}
@@ -105,7 +144,14 @@ export function EditorWorkspace({ board, position, history, ply, busy, onStep, g
       <input id="opening-toggle" type="checkbox" aria-label="Opening" aria-controls="opening-body" checked={openingEnabled}
         onChange={(event) => onOpeningEnabled(event.target.checked)} />
     </label> },
-    moves: { controls: <p id="turn" className="turn">{status}</p> },
+    graph: { controls:
+      <button type="button" className={'dock-icon graph-run' + (graph.running ? ' is-running' : '')}
+        aria-label={graph.running ? 'Stop analysis' : 'Analyze game'} title={graph.running ? 'Stop analysis' : 'Analyze game'}
+        disabled={busy || !history.length} onClick={graph.running ? graph.stop : graph.start}>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          {graph.running ? <rect x="3.5" y="3.5" width="13" height="13" rx="1" /> : <path d="M4 2 18 10 4 18Z" />}
+        </svg>
+      </button> },
   };
 
   const panels = {
@@ -119,8 +165,11 @@ export function EditorWorkspace({ board, position, history, ply, busy, onStep, g
       settings={settings} onSettings={onSettings} settingsOpen={settingsOpen}
       expanded={expanded} setExpanded={setExpanded} />,
     opening: <OpeningPanel enabled={openingEnabled} history={history} ply={ply} />,
+    captures: <CapturedPieces history={history} ply={ply} flipped={board.flipped} />,
+    graph: <EvaluationGraph history={history} ply={ply} busy={busy} onStep={onStep} graph={graph} />,
     moves: (
       <section className="panel moves-panel" aria-label="Move list">
+        <p id="turn" className="turn">{status}</p>
         <div className="history-controls" role="group" aria-label="Move navigation">
           {stepButtons.map(([name, label, icon], index) => (
             <button key={name} type="button" data-step={name} title={label} aria-label={label}

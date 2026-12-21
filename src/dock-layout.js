@@ -3,7 +3,9 @@ export const panelTitles = {
   board: 'Board',
   analysis: 'Analysis',
   opening: 'Opening',
+  captures: 'Captures',
   moves: 'Moves',
+  graph: 'Evaluation graph',
 };
 
 const storageKey = 'chess-station-layout';
@@ -13,21 +15,26 @@ function split(axis, ratio, first, second) {
   return { axis, ratio, first, second };
 }
 
+const reviewTree = split('horizontal', 0.5, 'moves', split('vertical', null, 'captures', 'graph'));
+
 export const defaultTree = split('horizontal', null, 'game',
   split('horizontal', null, 'board',
-    split('vertical', null, 'analysis', split('vertical', null, 'opening', 'moves'))));
+    split('vertical', null, 'analysis',
+      split('vertical', null, 'opening', reviewTree))));
 
 export function defaultLayout() {
-  return { version: 2, tree: defaultTree, hidden: [] };
+  return { version: 5, tree: defaultTree, hidden: [] };
 }
 
 function preset(node) {
   if (node.axis === 'horizontal') {
     if (node.first === 'game') return 'sidebar';
     if (node.first === 'board') return 'board';
+    if (node.first === 'captures') return 'captures';
   } else {
     if (node.first === 'analysis') return 'analysis';
     if (node.first === 'opening') return 'opening';
+    if (node.first === 'captures') return 'captures';
   }
   return undefined;
 }
@@ -50,9 +57,27 @@ function upgradeTree(node) {
     first: upgradeTree(node.first), second: upgradeTree(node.second) };
 }
 
-export function upgradeLayout(layout) {
-  if (layout.version === 2) return layout;
-  return { ...layout, version: 2, tree: upgradeTree(layout.tree) };
+function addReview(node, hasCaptures) {
+  if (!hasCaptures && node === 'moves') return reviewTree;
+  if (node.first === 'captures' && node.second === 'moves' && node.axis === 'horizontal') {
+    return { ...reviewTree, ratio: node.ratio === null ? reviewTree.ratio : 1 - node.ratio };
+  }
+  if (node === 'captures') return split('vertical', null, 'captures', 'graph');
+  if (typeof node === 'string') return node;
+  return { ...node, first: addReview(node.first, hasCaptures), second: addReview(node.second, hasCaptures) };
+}
+
+function compactCaptures(node) {
+  if (typeof node === 'string') return node;
+  const automatic = node.axis === 'vertical' && node.first === 'captures' && node.second === 'graph' && node.ratio === 0.5;
+  return { ...node, ratio: automatic ? null : node.ratio,
+    first: compactCaptures(node.first), second: compactCaptures(node.second) };
+}
+
+function upgradeLayout(layout, seen) {
+  if (layout.version === 5 && seen.has('graph')) return layout;
+  const tree = layout.version >= 2 ? layout.tree : upgradeTree(layout.tree);
+  return { ...layout, version: 5, tree: seen.has('graph') ? compactCaptures(tree) : addReview(tree, seen.has('captures')) };
 }
 
 export function defaultArrangement(node, reference = defaultTree) {
@@ -76,9 +101,11 @@ export function readLayout() {
   try {
     const layout = JSON.parse(localStorage.getItem(storageKey));
     const seen = new Set();
-    if (validTree(layout?.tree, seen) && seen.size === panelIds.length &&
+    if (validTree(layout?.tree, seen) &&
+        (seen.size === panelIds.length || (!seen.has('graph') &&
+          (seen.size === panelIds.length - 1 || (seen.size === panelIds.length - 2 && !seen.has('captures'))))) &&
         Array.isArray(layout.hidden) && layout.hidden.every((id) => panelIds.includes(id))) {
-      return upgradeLayout(layout);
+      return upgradeLayout(layout, seen);
     }
   } catch {
     return defaultLayout();

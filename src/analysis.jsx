@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Select, selectLabelFor } from './controls.jsx';
 
 const settingFields = [
@@ -8,7 +9,7 @@ const settingFields = [
 
 function evaluation(line) {
   if (line.kind === 'mate') return '#' + line.value;
-  const pawns = Math.round(line.value / 10) / 10;
+  const pawns = Math.sign(line.value) * Math.round(Math.abs(line.value) / 10) / 10;
   return (pawns > 0 ? '+' : '') + pawns.toFixed(1);
 }
 
@@ -78,6 +79,11 @@ export function AnalysisPanel({ enabled, position, analysis, settings, onSetting
   const canDeepen = Boolean(!analysis.failed && position && !result);
   const action = analysis.deep ? 'Pause analysis' : 'Analyze deeper';
   const expandLabel = expanded ? 'Collapse lines' : 'Expand lines';
+  const lines = useRef(null);
+
+  useLayoutEffect(() => {
+    lines.current.scrollTop = 0;
+  }, [position, settings, expanded, analysis.threat]);
 
   return (
     <section id="analysis" className="analysis-panel" aria-label="Engine analysis">
@@ -99,7 +105,7 @@ export function AnalysisPanel({ enabled, position, analysis, settings, onSetting
           </button>
         </div>
         <div id="analysis-variants" className={expanded ? 'analysis-variants is-expanded' : 'analysis-variants'}>
-          <ol id="engine-lines" className="analysis-lines">
+          <ol id="engine-lines" className="analysis-lines" ref={lines}>
             {analysis.shown.map((line, index) => (
               <li key={index}><span className="variation-evaluation">{evaluation(line)}</span><span className="variation-moves">{line.notation}</span></li>
             ))}

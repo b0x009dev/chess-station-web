@@ -168,6 +168,10 @@ export function App() {
     navigate('#/');
   }
 
+  function newGame(event) {
+    if (canLeave(event.currentTarget.ownerDocument.defaultView)) navigate('#/new');
+  }
+
   async function importFile(event) {
     const input = event.currentTarget;
     const view = input.ownerDocument.defaultView;
@@ -204,7 +208,7 @@ export function App() {
           {showingEditor ? (
             <PieceSetContext value={theme.pieceSet}>
               <Editor key={route.key} ref={editor} game={gameResponse?.game} draft={route.draft} soundEnabled={soundEnabled}
-                onSave={saved} onDelete={deleted} onImport={importFile}
+                onSave={saved} onDelete={deleted} onImport={importFile} onNewGame={newGame}
                 importError={importError} onClearImportError={() => setImportError('')} engineEnabled={engineEnabled}
                 onEngineEnabled={setEngineEnabled} settings={settings} onSettings={setSettings} openingEnabled={openingEnabled}
                 onOpeningEnabled={setOpeningEnabled} tabSquare={tabSquare} onTabSquare={setTabSquare} />
