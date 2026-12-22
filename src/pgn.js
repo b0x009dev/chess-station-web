@@ -137,7 +137,7 @@ export async function readPgnFile(file) {
   }
   const game = readPgn(pgn);
   validateTag('Date', game.tags.get('Date') ?? defaultTags.Date, true);
-  return game;
+  return { ...game, source: pgn };
 }
 
 export function gameFields(tags) {

@@ -30,7 +30,6 @@ export function App() {
   const [theme, setTheme] = useState(() => getTheme(document.documentElement.dataset.theme));
   const nav = useRef({ hash: '', entry: 0, key: 0, revision: 0 });
   const countRequest = useRef(null);
-  const countInvalidated = useRef(false);
   const editor = useRef(null);
   const fileInput = useRef(null);
   const importNotice = useRef(null);
@@ -143,30 +142,15 @@ export function App() {
   }, []);
 
   const reportCatalogTotal = useCallback((total) => {
-    const invalidated = countInvalidated.current;
-    countInvalidated.current = false;
     if (total !== undefined) {
       countRequest.current?.abort();
       setTotal(total);
-    } else if (invalidated) {
-      refreshTotal();
     }
-  }, [refreshTotal]);
+  }, []);
 
   useEffect(() => {
     if (page && page !== 'catalog' && total === null) refreshTotal();
   }, [page, total, refreshTotal]);
-
-  function saved(id, created) {
-    nav.current.hash = '#/game/' + id;
-    history.replaceState({ entry: nav.current.entry }, '', nav.current.hash);
-    if (created) refreshTotal();
-  }
-
-  function deleted() {
-    countInvalidated.current = true;
-    navigate('#/');
-  }
 
   function newGame(event) {
     if (canLeave(event.currentTarget.ownerDocument.defaultView)) navigate('#/new');
@@ -208,7 +192,7 @@ export function App() {
           {showingEditor ? (
             <PieceSetContext value={theme.pieceSet}>
               <Editor key={route.key} ref={editor} game={gameResponse?.game} draft={route.draft} soundEnabled={soundEnabled}
-                onSave={saved} onDelete={deleted} onImport={importFile} onNewGame={newGame}
+                onImport={importFile} onNewGame={newGame}
                 importError={importError} onClearImportError={() => setImportError('')} engineEnabled={engineEnabled}
                 onEngineEnabled={setEngineEnabled} settings={settings} onSettings={setSettings} openingEnabled={openingEnabled}
                 onOpeningEnabled={setOpeningEnabled} tabSquare={tabSquare} onTabSquare={setTabSquare} />

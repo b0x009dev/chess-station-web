@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
-import { deleteGame, saveGame } from './api.js';
 import { Piece } from './board.jsx';
 import { EditorWorkspace } from './editor-workspace.jsx';
 import { results, Select, selectLabelFor } from './controls.jsx';
@@ -41,7 +40,8 @@ function openRecord(game, draft) {
 
   const fields = game ? savedFields(game) : gameFields(parsed.tags);
   const automatic = terminalResult(new Chess(parsed.history.at(-1)?.after)) === fields.Result;
-  const record = { ...parsed, fields, automatic, issue, imported: Boolean(draft), id: game?.id ?? null, original: game?.pgn };
+  const record = { tags: parsed.tags, history: parsed.history, fields, automatic, issue,
+    id: game?.id ?? null, original: game?.pgn ?? draft?.source };
   return { ...record, baseline: snapshot(record) };
 }
 
@@ -143,20 +143,20 @@ function EditorDialogs({ promotion, onPromotion, pgn, onClosePgn }) {
   );
 }
 
-export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImport, onNewGame, importError, onClearImportError,
+export function Editor({ ref, game, draft, soundEnabled, onImport, onNewGame, importError, onClearImportError,
   engineEnabled, onEngineEnabled, settings, onSettings, openingEnabled, onOpeningEnabled, tabSquare, onTabSquare }) {
   const [record, setRecord] = useState(() => openRecord(game, draft));
   const [ply, setPly] = useState(0);
   const [selected, setSelected] = useState(null);
   const [flipped, setFlipped] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [fieldError, setFieldError] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [promotion, setPromotion] = useState(null);
   const [pgnText, setPgnText] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [dialogTarget, setDialogTarget] = useState(null);
-  const interactionLocked = busy || Boolean(promotion) || pgnText !== null;
+  const interactionLocked = saving || Boolean(promotion) || pgnText !== null;
   const messageNode = useRef(null);
   const { history, fields, id, issue } = record;
   const lastMove = history[ply - 1];
@@ -166,7 +166,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
   const moves = useMemo(() => history.slice(0, ply).map((move) => move.from + move.to + (move.promotion ?? '')).join(' '), [history, ply]);
   const position = useMemo(() => issue ? null : { fen: chess.fen(), turn: chess.turn(), checked: Boolean(checked), result, moves },
     [chess, checked, result, moves, issue]);
-  const dirty = !issue && (record.imported || snapshot(record) !== record.baseline);
+  const dirty = !issue && snapshot(record) !== record.baseline;
   const destinations = selected ? chess.moves({ square: selected, verbose: true }).map((move) => move.to) : [];
   const notice = importError ? { text: importError, failed: true } : message;
 
@@ -272,7 +272,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
   }
 
   function pgn() {
-    return id !== null && !dirty ? record.original : writePgn(record.tags, history, fields);
+    return record.original && !dirty ? record.original : writePgn(record.tags, history, fields);
   }
 
   function viewPgn(event) {
@@ -284,49 +284,49 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
     }
   }
 
-  function exportPgn(event) {
-    try {
-      const url = URL.createObjectURL(new Blob([pgn()], { type: 'application/x-chess-pgn;charset=utf-8' }));
-      const link = event.currentTarget.ownerDocument.createElement('a');
-      link.href = url;
-      link.download = id === null ? 'chess-station.pgn' : 'chess-station-' + id + '.pgn';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) {
-      showError(error);
-    }
-  }
-
   async function save(event) {
     event.preventDefault();
-    if (interactionLocked || issue || (id !== null && !dirty)) return;
+    if (interactionLocked) return;
     clearMessages();
+    const doc = event.currentTarget.ownerDocument;
+    const view = doc.defaultView;
+    const name = id === null ? 'chess-station.pgn' : 'chess-station-' + id + '.pgn';
     try {
       const source = pgn();
-      setBusy(true);
-      const game = await saveGame(id, source);
-      const saved = { ...record, id: game.id, original: game.pgn, imported: false, fields: savedFields(game) };
-      setRecord({ ...saved, baseline: snapshot(saved) });
-      onSave(game.id, id === null);
-      setMessage({ text: 'Game saved.' });
-    } catch (error) {
-      showError(error);
-    } finally {
-      setBusy(false);
-    }
-  }
+      if (!view.showSaveFilePicker) {
+        const url = URL.createObjectURL(new Blob([source], { type: 'application/x-chess-pgn;charset=utf-8' }));
+        const link = doc.createElement('a');
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setMessage({ text: 'PGN download started. Check the downloaded file before leaving.' });
+        return;
+      }
 
-  async function remove(event) {
-    if (interactionLocked || id === null || !event.currentTarget.ownerDocument.defaultView.confirm('Delete this game?')) return;
-    clearMessages();
-    setBusy(true);
-    try {
-      await deleteGame(id);
-      onDelete();
+      setSaving(true);
+      let file;
+      try {
+        file = await view.showSaveFilePicker({ suggestedName: name,
+          types: [{ description: 'Chess game (PGN)', accept: { 'application/x-chess-pgn': ['.pgn'] } }] });
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        throw error;
+      }
+      const writable = await file.createWritable();
+      try {
+        await writable.write(source);
+        await writable.close();
+      } catch (error) {
+        await writable.abort().catch(() => {});
+        throw error;
+      }
+      setRecord({ ...record, original: source, baseline: snapshot(record) });
+      setMessage({ text: 'PGN file saved.' });
     } catch (error) {
       showError(error);
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
 
@@ -347,8 +347,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
       <GameHeading fields={fields} tags={record.tags} id={id} />
       <div className="game-sidebar">
         <p id="unsupported-message" className="message" hidden={!issue}>{issue && 'This game cannot be edited. ' + issue}</p>
-        <EditorActions busy={interactionLocked} issue={issue} id={id} dirty={dirty}
-          onView={viewPgn} onExport={exportPgn} onImport={onImport} onDelete={remove} onNewGame={onNewGame} />
+        <EditorActions busy={interactionLocked} onView={viewPgn} onImport={onImport} onNewGame={onNewGame} />
         <p id="editor-message" className={notice?.failed ? 'message message-error' : 'message'} role="status"
           hidden={!notice} ref={messageNode}>{notice?.text}</p>
         <GameDetails fields={fields} busy={interactionLocked} resultLocked={record.automatic} error={fieldError} onSubmit={save} onEdit={editField}
@@ -373,7 +372,7 @@ export function Editor({ ref, game, draft, soundEnabled, onSave, onDelete, onImp
   );
 }
 
-function EditorActions({ busy, issue, id, dirty, onView, onExport, onImport, onDelete, onNewGame }) {
+function EditorActions({ busy, onView, onImport, onNewGame }) {
   const input = useRef(null);
   return (
     <div id="editor-actions" className="editor-actions" role="group" aria-label="Game actions">
@@ -381,21 +380,14 @@ function EditorActions({ busy, issue, id, dirty, onView, onExport, onImport, onD
       <button type="button" id="new-game" disabled={busy} onClick={onNewGame} aria-label="New game" title="New game">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v5h5M12 11v7m-3.5-3.5h7" /></svg>
       </button>
-      <button type="submit" form="metadata" className="primary-link" id="save-game" aria-label="Save game" title={busy ? 'Please wait…' : 'Save game'}
-          hidden={Boolean(issue)} disabled={busy || (id !== null && !dirty)}>
+      <button type="submit" form="metadata" className="primary-link" id="save-game" aria-label="Save PGN" title="Save PGN" disabled={busy}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M7 3v6h10V3M7 21v-8h10v8" /></svg>
       </button>
       <button type="button" id="view-pgn" disabled={busy} onClick={onView} aria-label="View PGN" title="View PGN">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" /></svg>
       </button>
-      <button type="button" id="export-pgn" disabled={busy} onClick={onExport} aria-label="Export PGN" title="Export PGN">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
-      </button>
       <button type="button" disabled={busy} onClick={() => input.current.click()} aria-label="Import PGN" title="Import PGN">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4" /></svg>
-      </button>
-      <button type="button" id="delete-game" disabled={busy || id === null} onClick={onDelete} className="danger-button" aria-label="Delete game" title="Delete game">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7" /></svg>
       </button>
     </div>
   );

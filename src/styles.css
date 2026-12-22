@@ -1098,10 +1098,6 @@ details[open] > .details-heading::after {
   padding: 0;
 }
 
-.danger-button {
-  color: var(--error-text);
-}
-
 .editor-layout-unsupported {
   display: block;
   max-inline-size: 32rem;

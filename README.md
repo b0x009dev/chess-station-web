@@ -2,7 +2,7 @@
 
 ChessStation is a chess database and analysis system for studying games, researching openings, and preparing for opponents and tournaments. In the first release, players can search a shared catalog, replay and edit games, and analyze positions with Stockfish.
 
-The React editor has seven panels that can be rearranged, resized, or opened in separate windows. A player can keep the board and move list on one monitor and review engine lines and opening information on another. All windows follow the same game and position. The browser handles PGN import and export, move validation, opening recognition, and engine analysis. The ChessStation API handles catalog queries and stores saved games.
+The React editor has seven panels that can be rearranged, resized, or opened in separate windows. A player can keep the board and move list on one monitor and review engine lines and opening information on another. All windows follow the same game and position. The browser handles PGN import and export, move validation, opening recognition, and engine analysis. The ChessStation API provides read-only access to the demo catalog. New games and edited copies are saved on the user's computer as PGN files.
 
 The ChessStation API repository is available at the following address:
 
@@ -10,7 +10,7 @@ The ChessStation API repository is available at the following address:
 
 ## Demo
 
-[ChessStation](http://201.34.159.85/chess-station/)
+[ChessStation](https://201.34.159.85/chess-station/)
 
 Search by player or event with autocomplete, combine filters, and sort by game date or date added. The demo catalog starts with 100 games.
 
@@ -66,9 +66,8 @@ All routes use the same HTML entry point. Opening a saved game by URL requests i
 | Input or operation | Where it runs | Result |
 | --- | --- | --- |
 | Search, sort and page requests | PostgreSQL through the API | Metadata for the page and the exact number of matches |
-| Open or save a game | HTTP API | The full game record, including PGN |
-| Delete a game | HTTP API | `204 No Content` on success |
-| Import and export a PGN file | Browser | A local draft or a downloaded file |
+| Open a catalog game | HTTP API | The full game record, including PGN |
+| Import and save a PGN file | Browser | A game in the editor or a local PGN file |
 | Replay moves and check legality | Browser using `chess.js` | A position and legal destinations for the board |
 | Evaluate the selected position | Stockfish in the browser | Search depth, evaluation and principal variations |
 | Evaluate the main line | Stockfish in a separate Web Worker | Position scores for the evaluation graph |
@@ -111,20 +110,19 @@ The editor uses `chess.js` to validate moves, including castling, en passant, an
 
 ### PGN and game details
 
-The editor accepts one game per UTF-8 PGN file, up to 128 KiB excluding an optional byte order mark. The client validates the headers and replays the main line before opening a draft at `#/new`. It accepts `SetUp "0"` for the standard starting position and rejects a declared result that contradicts checkmate or stalemate. An invalid import leaves the current game and edits intact. The game enters the catalog only when the user saves it.
+The editor accepts one game per UTF-8 PGN file, up to 128 KiB excluding an optional byte order mark. The client validates the headers and replays the main line before opening a draft at `#/new`. It accepts `SetUp "0"` for the standard starting position and rejects a declared result that contradicts checkmate or stalemate. An invalid import leaves the current game and edits intact. Imported games remain in the editor and can be saved as local PGN files.
 
 The game heading shows the players, event, round, and year when available. The details form edits `White`, `Black`, `Event`, `Date`, and `Result`. Dates use `YYYY.MM.DD` with question marks for unknown components. Known years must fall between 1400 and the current UTC year. A validation error leaves the draft open and directs focus to the affected field when the error identifies one.
 
 | Operation | Behavior |
 | --- | --- |
 | Create a draft | Use `New game` from the catalog or the Game panel. Confirm before discarding unsaved changes. |
-| View or export an unchanged saved game | Use the original PGN returned by the API, including its formatting. |
-| View or export a draft or edited game | Rebuild the PGN from the header fields and all moves, even when viewing an earlier position. Preserve additional header tags. |
-| Save a draft | Send `POST /games` and replace the draft URL with the URL containing the assigned ID. |
-| Save changes | Send the complete replacement PGN to `PUT /games/{id}`. |
-| Delete a saved game | Ask for confirmation before sending `DELETE /games/{id}`. The button is disabled for an unsaved draft. |
+| View or save an unchanged catalog or imported game | Use the original PGN text, including its formatting. |
+| View or save a draft or edited game | Rebuild the PGN from the header fields and all moves, even when viewing an earlier position. Preserve additional header tags. |
+| Save a game locally | Use `Save PGN` to choose a file and write the complete game. Browsers without the file picker use a download. The catalog record and its URL remain unchanged. |
+| Reopen a local game | Use `Import PGN` and select the previously saved file. |
 
-If a stored game cannot be replayed, the original PGN remains available for viewing and export. The editor asks for confirmation before discarding unsaved changes.
+If a stored game cannot be replayed, the original PGN remains available for viewing and saving. Opening a local PGN file establishes the initial saved state. The editor asks for confirmation before discarding changes made since the last successful file write. A canceled or failed save leaves these changes intact. When the browser falls back to a download, the editor cannot verify that the file was saved, so the confirmation remains active for modified games.
 
 ## Position analysis and openings
 
@@ -200,13 +198,13 @@ Upload the assets before replacing `index.html` so the new page can load every f
 
 ## Verification
 
-Use the local demo database for checks that create, edit, or delete games.
+Use the local demo database for catalog checks and temporary PGN files for editor checks.
 
 | Area | Check |
 | --- | --- |
 | Catalog | Use autocomplete with keyboard and touch. Combine filters, check the error for a reversed year range, sort by game date, and browse several pages. Open a game and check the restored list on return. |
 | Board | Enter moves by clicking or dragging. Check castling, en passant, and promotion. Step through the history, replace a continuation, and verify the result field. |
-| Saving and PGN | Import a valid PGN, save and reopen the game, edit its metadata, export from the middle of the game and confirm that the file contains the full line. Delete the test record. |
+| Saving and PGN | Import a valid PGN, save it locally and reopen the file. Edit its metadata, save from the middle of the game, and confirm the file contains the full line. Cancel a save and verify that the editor still warns about unsaved changes. Verify that the catalog remains unchanged. |
 | Recoverable errors | Try an invalid import and enter an invalid date. Verify the message and check that the current draft remains available. |
 | Engine and opening | Change position, flip the board, adjust the line count, start and pause an untimed search, and toggle the opening panel independently. |
 | Captures and evaluation graph | Check captured pieces while replaying and editing a game. Run and stop full-game evaluation, navigate from the graph, and verify that changing the main line clears the scores. |
@@ -222,7 +220,7 @@ Use the local demo database for checks that create, edit, or delete games.
 ## Version 1 limits
 
 - The editor supports one main line of standard chess from the initial position. It cannot import variations, comments, annotations, or games with a custom starting position.
-- The API stores a shared catalog without accounts or per-user access controls. Changes to a saved game affect the shared record.
+- The demo catalog is read-only. Personal games are managed as individual local PGN files. The system has no accounts, server-side personal collections, or per-user access controls.
 - Search uses header fields. Opening recognition depends on move order and does not resolve transpositions. The reference tables contain opening names and lines, with no popularity or performance statistics.
 - The engine analyzes the selected position and can produce a quick full-game evaluation graph. Search depth depends on the device and the chosen settings. The application does not store analysis results with the game.
 

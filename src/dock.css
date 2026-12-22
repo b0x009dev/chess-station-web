@@ -271,21 +271,14 @@ body:has(.dock-workspace) .workspace {
 
 .dock-panel .editor-actions {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  max-inline-size: 14rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-inline-size: 9.25rem;
 }
 
 .dock-panel .editor-actions button {
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 1;
-}
-
-@container (max-width: 11.75rem) {
-  .dock-panel .editor-actions {
-    grid-template-columns: repeat(3, 2.125rem);
-    max-inline-size: 6.875rem;
-  }
 }
 
 @container (max-width: 8.5rem) {
